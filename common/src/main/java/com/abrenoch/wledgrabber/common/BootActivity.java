@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import com.abrenoch.wledgrabber.common.network.wled.Capabilities;
 import com.abrenoch.wledgrabber.common.network.wled.ChannelHint;
@@ -22,6 +23,7 @@ import com.abrenoch.wledgrabber.common.network.wled.StartConfirmation;
 import com.abrenoch.wledgrabber.common.network.wled.WledDevice;
 import com.abrenoch.wledgrabber.common.network.wled.WledHttpClient;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
+import com.abrenoch.wledgrabber.common.startup.BootProbeRetry;
 import com.abrenoch.wledgrabber.common.startup.StartConfirmationStore;
 import com.abrenoch.wledgrabber.common.startup.StartupAccess;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
@@ -37,6 +39,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class BootActivity extends AppCompatActivity {
+    private static final String TAG = "BootActivity";
 
     @Override
     protected void attachBaseContext(android.content.Context newBase) {
@@ -149,9 +152,18 @@ public class BootActivity extends AppCompatActivity {
                 ConfigSnapshot snapshot = loaded.value();
                 DeviceEndpoint endpoint = snapshot.device();
                 try (WledHttpClient client = new WledHttpClient()) {
-                    ProbeResult probe = client.probe(endpoint.host(), endpoint.httpPort());
+                    ProbeResult probe = BootProbeRetry.probe(
+                            () -> client.probe(endpoint.host(), endpoint.httpPort()),
+                            BootProbeRetry.DEFAULT_ATTEMPTS,
+                            attempt -> {
+                                Log.w(TAG, "boot probe failed; retrying attempt "
+                                        + attempt + "/" + BootProbeRetry.DEFAULT_ATTEMPTS);
+                                Thread.sleep(BootProbeRetry.RETRY_DELAY_MS);
+                            });
                     if (!probe.isSuccess()) {
                         failure = String.valueOf(probe.errorType());
+                        Log.w(TAG, "automatic boot probe failed: " + failure
+                                + " " + probe.error());
                     } else {
                         ValidationResult<ReadyDevice> evaluation = new DeviceReadiness()
                                 .evaluate(endpoint, probe.device(), confirmation);
@@ -161,13 +173,18 @@ public class BootActivity extends AppCompatActivity {
                             failure = evaluation.errors().get(0).detail() == null
                                     ? evaluation.errors().get(0).code().name()
                                     : evaluation.errors().get(0).detail();
+                            Log.w(TAG, "automatic boot readiness failed: " + failure);
                         }
                     }
                 } catch (RuntimeException e) {
                     failure = String.valueOf(e.getMessage());
+                    Log.w(TAG, "automatic boot verification crashed: " + failure);
                 }
             } else if (confirmation == null) {
                 failure = "WLED addressing has not been confirmed";
+                Log.w(TAG, "automatic boot blocked: " + failure);
+            } else {
+                Log.w(TAG, "automatic boot blocked: configuration invalid");
             }
             final ReadyDevice verified = ready;
             runOnUiThread(() -> {
