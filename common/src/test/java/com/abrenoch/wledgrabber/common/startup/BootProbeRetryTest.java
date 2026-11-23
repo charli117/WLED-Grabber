@@ -67,6 +67,22 @@ public class BootProbeRetryTest {
     }
 
     @Test
+    public void singleAttemptNeverWaits() {
+        List<Integer> pauses = new ArrayList<>();
+        int[] calls = {0};
+
+        ProbeResult result = BootProbeRetry.probe(() -> {
+            calls[0]++;
+            return failure("only");
+        }, 1, attempt -> pauses.add(attempt));
+
+        assertFalse(result.isSuccess());
+        assertEquals("only", result.error());
+        assertEquals(1, calls[0]);
+        assertTrue(pauses.isEmpty());
+    }
+
+    @Test
     public void interruptedWaitStopsRetryingAndPreservesTheInterrupt() {
         int[] calls = {0};
 

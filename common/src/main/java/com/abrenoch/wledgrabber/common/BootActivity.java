@@ -23,6 +23,7 @@ import com.abrenoch.wledgrabber.common.network.wled.StartConfirmation;
 import com.abrenoch.wledgrabber.common.network.wled.WledDevice;
 import com.abrenoch.wledgrabber.common.network.wled.WledHttpClient;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
+import com.abrenoch.wledgrabber.common.startup.AutomaticStart;
 import com.abrenoch.wledgrabber.common.startup.BootProbeRetry;
 import com.abrenoch.wledgrabber.common.startup.StartConfirmationStore;
 import com.abrenoch.wledgrabber.common.startup.StartupAccess;
@@ -327,6 +328,8 @@ public class BootActivity extends AppCompatActivity {
     }
 
     @Override protected void onDestroy() {
+        // This attempt is over; foreground/wake triggers may retry immediately.
+        AutomaticStart.releaseAutomaticAttempt();
         stopObservingStart();
         validator.shutdownNow();
         super.onDestroy();

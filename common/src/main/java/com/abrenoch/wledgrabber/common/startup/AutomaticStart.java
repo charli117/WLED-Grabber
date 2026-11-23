@@ -15,7 +15,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * automatic starts off until the next real boot.
  */
 public final class AutomaticStart {
-    private static final long ATTEMPT_HOLD_MS = 15_000L;
+    // Covers the boot probe's worst-case retry budget (3 x 3 s deadline + 2 x 2 s
+    // wait) plus Activity startup and the consent round-trip.
+    private static final long ATTEMPT_HOLD_MS = 25_000L;
     private static final AtomicLong attemptHoldUntil = new AtomicLong(0);
 
     private AutomaticStart() {
