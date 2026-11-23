@@ -45,6 +45,7 @@ public class StartCaptureActivity extends AppCompatActivity {
     public static final int REQUEST_MEDIA_PROJECTION = 1;
     /** Returning users skip the one-time addressing confirmations. */
     public static final String EXTRA_AUTO_START = "extra_auto_start";
+    private static final String STATE_CONSENT_PENDING = "state_consent_pending";
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "wled-start-verify");
@@ -63,6 +64,7 @@ public class StartCaptureActivity extends AppCompatActivity {
     private CheckBox manualWhite;
     private WledDevice observed;
     private boolean verifying;
+    private boolean consentPending;
     private boolean autoStart;
 
     @Override
@@ -71,6 +73,8 @@ public class StartCaptureActivity extends AppCompatActivity {
         setContentView(R.layout.activity_start_capture);
         store = new StartConfirmationStore(this);
         observed = BootActivity.observedFrom(savedInstanceState);
+        consentPending = savedInstanceState != null
+                && savedInstanceState.getBoolean(STATE_CONSENT_PENDING, false);
         title = findViewById(R.id.start_capture_title);
         description = findViewById(R.id.start_capture_description);
         root = findViewById(R.id.start_capture_root);
@@ -108,7 +112,14 @@ public class StartCaptureActivity extends AppCompatActivity {
             autoStart = getIntent().getBooleanExtra(EXTRA_AUTO_START, false)
                     && store.load() != null;
             if (autoStart) {
-                enterAutoStart();
+                if (consentPending) {
+                    // A system consent result is still outstanding after recreation;
+                    // wait for it instead of probing or requesting consent again.
+                    showAutoFailure();
+                    startButton.setEnabled(false);
+                } else {
+                    enterAutoStart();
+                }
             }
         }
 
@@ -140,7 +151,9 @@ public class StartCaptureActivity extends AppCompatActivity {
     private void showAutoFailure() {
         root.setBackgroundColor(androidx.core.content.ContextCompat.getColor(
                 this, R.color.start_capture_scrim));
+        title.setText(R.string.wled_start_title_failed);
         title.setVisibility(View.VISIBLE);
+        description.setVisibility(View.VISIBLE);
         status.setVisibility(View.VISIBLE);
         cancelButton.setVisibility(View.VISIBLE);
         startButton.setVisibility(View.VISIBLE);
@@ -182,7 +195,7 @@ public class StartCaptureActivity extends AppCompatActivity {
     }
 
     private void beginVerification() {
-        if (snapshot == null || verifying) {
+        if (snapshot == null || verifying || consentPending) {
             return;
         }
         boolean allChecked = true;
@@ -257,9 +270,22 @@ public class StartCaptureActivity extends AppCompatActivity {
                 getSystemService(Context.MEDIA_PROJECTION_SERVICE);
         if (manager == null) {
             status.setText(R.string.wled_start_config_invalid);
+            if (autoStart) {
+                // Never leave the invisible automatic gate covering the app.
+                showAutoFailure();
+            }
             return;
         }
-        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_MEDIA_PROJECTION);
+        try {
+            consentPending = true;
+            startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_MEDIA_PROJECTION);
+        } catch (RuntimeException unavailable) {
+            consentPending = false;
+            status.setText(R.string.wled_start_consent_cancelled);
+            if (autoStart) {
+                showAutoFailure();
+            }
+        }
     }
 
     @Override
@@ -268,11 +294,31 @@ public class StartCaptureActivity extends AppCompatActivity {
         if (requestCode != REQUEST_MEDIA_PROJECTION) {
             return;
         }
+        consentPending = false;
         if (resultCode == Activity.RESULT_OK && data != null) {
             BootActivity.startScreenRecorder(this, resultCode, data, observed);
             finish();
         } else {
+            if (autoStart) {
+                // A denied consent must not leave the transparent automatic gate
+                // on top of the app, where it would swallow remote input.
+                showAutoFailure();
+            }
             status.setText(R.string.wled_start_consent_cancelled);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (!autoStart || verifying || consentPending || intent == null || snapshot == null) {
+            return;
+        }
+        if (intent.getBooleanExtra(EXTRA_AUTO_START, false)) {
+            // A later automatic trigger retries instead of being swallowed by the
+            // still-visible failure gate (singleTop routes the intent here).
+            beginVerification();
         }
     }
 
@@ -288,10 +334,12 @@ public class StartCaptureActivity extends AppCompatActivity {
         super.onSaveInstanceState(state);
         // The observation is safe to restore; the consent token is never stored.
         BootActivity.putObserved(state, observed);
+        state.putBoolean(STATE_CONSENT_PENDING, consentPending);
     }
 
     @Override
     protected void onDestroy() {
+        AutomaticStart.releaseAutomaticAttempt();
         worker.shutdownNow();
         super.onDestroy();
     }

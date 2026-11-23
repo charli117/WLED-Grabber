@@ -25,6 +25,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.abrenoch.wledgrabber.common.BootActivity;
+import com.abrenoch.wledgrabber.common.startup.AutomaticStart;
 import com.abrenoch.wledgrabber.common.startup.StartupSetupActivity;
 import com.abrenoch.wledgrabber.common.WledScreenService;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
@@ -103,9 +104,16 @@ public class MainActivity extends LeanbackActivity implements ImageView.OnClickL
                 startSetup();
             }
         }
-        if (savedInstanceState == null) StartupSetupActivity.showIfNeeded(this);
+        if (savedInstanceState == null) StartupSetupActivity.showIfNeeded(this, true);
+        if (savedInstanceState == null) AutomaticStart.request(this);
+    }
 
-
+    @Override
+    public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // Re-opening the TV app is a user-visible automatic-start trigger.
+        AutomaticStart.request(this);
     }
 
     /** @return whether a WLED host and physical count were already saved. */
@@ -167,7 +175,7 @@ public class MainActivity extends LeanbackActivity implements ImageView.OnClickL
         scenes = SceneSelectionStore.get(this);
         findViewById(R.id.viewing_scene).setOnClickListener(view -> openScenePicker());
         scenes.observe(selected);
-        findViewById(R.id.startup_settings).setOnClickListener(view -> StartupSetupActivity.open(this));
+        findViewById(R.id.startup_settings).setOnClickListener(view -> StartupSetupActivity.open(this, true));
         AppCompatDelegate.setCompatVectorFromResourcesEnabled(true);
         mMediaProjectionManager = (MediaProjectionManager)
                                         getSystemService(Context.MEDIA_PROJECTION_SERVICE);

@@ -113,4 +113,29 @@ public class StartupSettingsInstrumentedTest {
         assertFalse(new StartupAccess(isolated).hasCompletedSetup());
         assertTrue(new StartupAccess(isolated).bootEnabled());
     }
+
+    @Test public void manualStopSuppressesAutomaticStartOnlyForTheCurrentBoot() {
+        StartupAccess access = new StartupAccess(isolated);
+        int boot = android.provider.Settings.Global.getInt(
+                isolated.getContentResolver(), "boot_count", -1);
+        org.junit.Assume.assumeTrue("boot_count is required per-boot suppression", boot >= 0);
+        assertFalse(access.automaticStartSuppressedThisBoot());
+
+        assertTrue(access.suppressAutomaticStartUntilNextBoot());
+        assertTrue(new StartupAccess(isolated).automaticStartSuppressedThisBoot());
+
+        // A marker from a different boot must not leak into this one.
+        assertTrue(isolated.getSharedPreferences("startup_setup", Context.MODE_PRIVATE)
+                .edit().putInt("manual_stop_boot", boot + 1).commit());
+        assertFalse(new StartupAccess(isolated).automaticStartSuppressedThisBoot());
+    }
+
+    @Test public void clearRestoresAutomaticStartsInTheSameBoot() {
+        StartupAccess access = new StartupAccess(isolated);
+        org.junit.Assume.assumeTrue(android.provider.Settings.Global.getInt(
+                isolated.getContentResolver(), "boot_count", -1) >= 0);
+        assertTrue(access.suppressAutomaticStartUntilNextBoot());
+        assertTrue(access.clearAutomaticStartSuppression());
+        assertFalse(new StartupAccess(isolated).automaticStartSuppressedThisBoot());
+    }
 }

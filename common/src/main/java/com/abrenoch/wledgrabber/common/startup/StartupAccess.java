@@ -109,10 +109,36 @@ public final class StartupAccess {
     /** Bound automatic launch to one attempt per actual boot, including process recreation. */
     public boolean claimBootAttempt() {
         synchronized (StartupAccess.class) {
-            int boot = Settings.Global.getInt(context.getContentResolver(), "boot_count", -1);
+            int boot = bootCount();
             if (boot < 0 || setup.getInt("attempted_boot", -1) == boot) return false;
             return setup.edit().putInt("attempted_boot", boot).commit();
         }
+    }
+
+    /** A user-initiated stop keeps automatic starts off until the next real boot. */
+    public boolean automaticStartSuppressedThisBoot() {
+        int boot = bootCount();
+        if (boot >= 0) return setup.getInt("manual_stop_boot", -1) == boot;
+        // Without a boot identity, fail closed: stay suppressed until a boot
+        // broadcast or a successful start clears the fallback marker.
+        return setup.getBoolean("manual_stop_unknown_boot", false);
+    }
+
+    /** Records a user stop against the current boot identity. */
+    public boolean suppressAutomaticStartUntilNextBoot() {
+        int boot = bootCount();
+        if (boot >= 0) return setup.edit().putInt("manual_stop_boot", boot).commit();
+        return setup.edit().putBoolean("manual_stop_unknown_boot", true).commit();
+    }
+
+    /** A manual start (or a real boot) restores the user's automatic-start choice. */
+    public boolean clearAutomaticStartSuppression() {
+        return setup.edit().remove("manual_stop_boot")
+                .remove("manual_stop_unknown_boot").commit();
+    }
+
+    private int bootCount() {
+        return Settings.Global.getInt(context.getContentResolver(), "boot_count", -1);
     }
 
     /** Administrator commands are shown/copied, never executed by the application. */

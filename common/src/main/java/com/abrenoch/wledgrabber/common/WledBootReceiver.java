@@ -11,6 +11,7 @@ import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
 
+import com.abrenoch.wledgrabber.common.startup.AutomaticStart;
 import com.abrenoch.wledgrabber.common.startup.StartupAccess;
 import com.abrenoch.wledgrabber.common.startup.StartupPolicy;
 
@@ -26,6 +27,8 @@ public class WledBootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (intent == null || !Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
         StartupAccess access = new StartupAccess(context);
+        // A real boot lifts a manual stop recorded during the previous boot.
+        access.clearAutomaticStartSuppression();
         if (!access.bootEnabled() || access.captureServiceRunning()) return;
         StartupPolicy.Action action = access.status().onBoot(true,
                 access.hasCompletedSetup() && access.configurationReady());
@@ -34,6 +37,8 @@ public class WledBootReceiver extends BroadcastReceiver {
                 postReminder(context);
                 return;
             }
+            // Keep the foreground/wake triggers out of this boot attempt's window.
+            AutomaticStart.holdAutomaticAttempt();
             // Keep a fallback visible until the service reports actual capture, not just dispatch.
             postReminder(context);
             Intent launch = new Intent(context, BootActivity.class)

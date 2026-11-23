@@ -146,6 +146,18 @@ public class StartupBootReceiverInstrumentedTest {
         assertFalse(new StartupAccess(isolated).hasCompletedSetup());
     }
 
+    @Test public void newBootLiftsManualStopSuppression() {
+        StartupAccess access = new StartupAccess(isolated);
+        assumeTrue("boot_count is required per-boot suppression",
+                Settings.Global.getInt(isolated.getContentResolver(), "boot_count", -1) >= 0);
+        assertTrue(access.suppressAutomaticStartUntilNextBoot());
+        assertTrue(new StartupAccess(isolated).automaticStartSuppressedThisBoot());
+
+        new WledBootReceiver().onReceive(isolated, new Intent(Intent.ACTION_BOOT_COMPLETED));
+
+        assertFalse(new StartupAccess(isolated).automaticStartSuppressedThisBoot());
+    }
+
     @Test public void automaticAttemptRemainsClaimedAfterAdapterReconstructionInSameBoot() {
         // Read the real boot identity; never write Settings.Global or fake a device restart.
         assumeTrue(Settings.Global.getInt(isolated.getContentResolver(), "boot_count", -1) >= 0);

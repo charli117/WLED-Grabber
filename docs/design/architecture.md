@@ -373,7 +373,7 @@ CAPTURING -> PAUSED（仅仍有效会话） -> CAPTURING
 启动失败、任意已持有资源的活动状态 -> STOPPING -> IDLE
 
 释放结果单独记录: ReleaseStatus.CONFIRMED / ReleaseStatus.UNCONFIRMED
-授权撤销/会话失效后的下一步要求: NEEDS_CONSENT（不自动重启）
+授权撤销/会话失效后的下一步要求: NEEDS_CONSENT（不重放旧授权；受控自动触发也只申请新授权）
 ```
 
 VALIDATING 在用户前台操作后异步完成设备与配置验证，再显示系统授权；授权成功即启动 service，先前台化，再调用一次 getMediaProjection、注册 MediaProjection.Callback，最后 createVirtualDisplay 一次。注册失败/创建失败走统一幂等释放。不在等待网络期间占用前台启动时限。
@@ -381,7 +381,7 @@ VALIDATING 在用户前台操作后异步完成设备与配置验证，再显示
 - 新会话不缓存授权 Intent，不经 boot/进程重建自动重用；服务采用不自动重放采集的重启策略（如 START_NOT_STICKY）。
 - `MediaProjection.Callback.onStop` 统一清理 reader/display/projection/thread/队列；VirtualDisplay.Callback 不能替代它。
 - API34+ 用 captured-content resize 回调处理单应用窗口和旋转；低版本用 display/configuration 变化。在原 VirtualDisplay 上 resize/setSurface，先停止旧 reader 回调，生成新计划，再接受新 generation；不能重复 createVirtualDisplay。
-- 采集服务动态接收 `ACTION_SCREEN_OFF` / `ACTION_SHUTDOWN`，并在显式启动、启用 writer 前及默认显示变化时检查 `PowerManager.isInteractive()` 与默认显示状态。睡眠、Doze 或无法确认显示已开启时不开始输出；活跃会话只进入一次 §6.3 停止流程。亮屏本身不是启动请求，也不复用旧投屏授权。
+- 采集服务动态接收 `ACTION_SCREEN_OFF` / `ACTION_SHUTDOWN`，并在显式启动、启用 writer 前及默认显示变化时检查 `PowerManager.isInteractive()` 与默认显示状态。睡眠、Doze 或无法确认显示已开启时不开始输出；活跃会话只进入一次 §6.3 停止流程。亮屏本身不是对旧会话的恢复请求，也不复用旧投屏授权；满足 §6.2.2 全部受控条件时，亮屏可由自动启动门禁发起一次全新会话（新探测 + 新的系统授权结果）。
 - CAPTURE 和十秒 TEST 的 `LedStreamer` 在首个有效颜色帧前，通过 `WledFrameSink` 在同一 writer 对本次配置的 `host:httpPort` 发一次开灯请求；不会在申请投屏时提前点灯。CAPTURE 的 1 秒心跳只重发已成功采样的帧，不发送初始化缓冲区。十秒 TEST 和 TV 布局校验也监听同一息屏/关机信号；页面不可见即取消，唤醒或返回不重启旧测试。
 - target35 开机接收器默认只提供用户可见提醒入口，不从 BOOT_COMPLETED 直接启动 mediaProjection FGS；仅当用户已显式开启自启动且平台与授权满足 §6.2.2 的受控条件时，才经 `BootActivity` 申请授权，其余情况不后台强拉 Activity；通知权限被拒则下次前台显示提示。
 - service 和内部 Activity 默认不导出；launcher/tile/boot 入口按平台需求声明 exported 及系统权限。控制广播保持进程内或显式受限，不把 capture intent 暴露给外部。
@@ -403,6 +403,10 @@ Android 10 AOSP 分支允许系统在已有投射权限时返回**新的**授权
 在目标 Sony Android 10 设备上为应用显式设置 `RUN_IN_BACKGROUND=allow`、`RUN_ANY_IN_BACKGROUND=allow` 并加入 deviceidle user 白名单。这是本机设置，不是 APK 自动获得系统权限，也不改变停止/息屏/撤销后的释放契约。
 
 开机自启动按受控路径执行：boot 源码默认值为 true（只影响新装/缺省值，已保存偏好不被改写）。`WledBootReceiver` 在偏好开启、首次设置已完成、录屏服务未运行且配置就绪时调用 `StartupPolicy.onBoot`；只有平台为 API 29、`PROJECT_MEDIA` 已 allow、具备后台启动条件（悬浮窗或 device owner）、两个后台 AppOps 均 allow、已加入电池优化白名单时，才判定 `START_CAPTURE`：先发提醒兜底，再启动 `BootActivity` 申请授权；`BootActivity` 在显示系统授权前先做一次实时 HTTP 探测，并要求探测身份/数量/通道与已保存的启动确认匹配，未通过则保留提醒并结束，不请求授权。服务经 `BROADCAST_FILTER` 报告已开始采集后撤销提醒（不等于 WLED 或物理灯带已确认输出），出错或 10 秒超时保留提醒。其他版本与其他情况一律降级为用户可见提醒。`claimBootAttempt` 以 `Settings.Global.boot_count` 保证每次真实开机只尝试一次；不缓存旧 token、不绕过平台许可。
+
+电视端另有三个自动启动时机，与开机路径共用同一套门禁：打开电视应用（`MainActivity.onCreate`/`onNewIntent`）、屏幕唤醒（`TvWledGrabberApp` 在进程存活期间注册的动态 `ACTION_SCREEN_ON` 接收器）以及首次设置页完成（`StartupSetupActivity` 的电视入口）。三者统一经 `AutomaticStart` 调用 `StartupPolicy.automaticStartAllowed`：偏好开启、首次设置已完成、配置可启动、录屏服务未运行、本次开机未被用户手动停止，且 API 29 五项授权全部具备时才启动共享 `StartCaptureActivity`（带 `EXTRA_AUTO_START`，复用已保存寻址确认与一次性逐项确认；`singleTop` 去重同一实例，开机路径尝试期间以及任一自动门禁启动至其结束期间均以进程内 hold（15 秒兜底）阻止重复探测与授权）。开机路径仍走 `BootActivity` 以保留提醒兜底与每开机一次尝试；`ACTION_SCREEN_ON` 不能静态注册，进程被回收后唤醒不会自行恢复，下一次开机或打开应用仍会重新请求。
+
+用户手动停止（运行中收到 `ACTION_STOP`/`ACTION_EXIT`）把当前 `boot_count` 写入 `manual_stop_boot`，本次开机内所有自动启动（含唤醒与打开应用）保持关闭，直到下一次真实开机；成功开始采集会清除该标记，息屏停止与授权撤销不写入。自动启动仍要求配置可启动且服务空闲，不热更新运行中的配置。设置页完成时保存 boot 字段与 `completed_v1`；仅当自动开启且门禁通过时立即请求一次采集，手动使用不请求。
 
 `BootActivity` 不把“服务实例存在”当作成功：先注册进程内状态监听，再发送 `GET_STATUS`，仅收到 `running=true` 才撤销提醒。idle/失败在自动入口保留提醒；面向用户的 TV/mobile/Tile/通知提醒统一进入 `StartCaptureActivity`（逐项确认 + 即时探测 + READY），`BootActivity` 仅承担受控自动入口。提醒的 PendingIntent 也指向 `StartCaptureActivity`，不重放旧授权。Activity 重建只恢复等待阶段与 `elapsedRealtime` 的原 10 秒截止时间，不能重置预算；等待系统 consent 时先恢复等待、不再查询 idle 服务或重复发起 consent。Bundle 不保存授权 Intent/token。
 
@@ -428,7 +432,7 @@ DNRGB 设 timeout=2 秒；DDP 依赖设备有限 realtime timeout，基线源码
 
 静态画面也会停止产生新的 `Image` 帧，因此“一段时间没有新帧”不能当作“没有画面输入”；不能用帧间隔自动发黑（会在静态菜单/暂停画面上闪烁）。没有可靠输入信号时保持最后一帧颜色；息屏、授权撤销和用户停止仍走 §6.3 的停止屏障。
 
-恢复不是偷偷复活旧授权：若停止已释放 MediaProjection 或网络变化使会话终止，用户从新 VALIDATING/授权流程开始。PAUSED 仅表示同一有效授权中的暂时内部暂停，不用于息屏停止后的自动重启。UNCONFIRMED 是释放结果，NEEDS_CONSENT 是下一步操作要求，UI 分别展示，不能合并成“已关灯”。
+恢复不是偷偷复活旧授权：若停止已释放 MediaProjection 或网络变化使会话终止，用户从新 VALIDATING/授权流程开始。PAUSED 仅表示同一有效授权中的暂时内部暂停，不用于息屏停止后的自动重启。受控自动启动只能从新 VALIDATING/授权流程建立全新会话，不复用 PAUSED 状态或旧 token。UNCONFIRMED 是释放结果，NEEDS_CONSENT 是下一步操作要求，UI 分别展示，不能合并成“已关灯”。
 
 
 <a id="protocol"></a>

@@ -30,6 +30,20 @@ public final class StartupPolicy {
         return platformSupported() && projection && backgroundLaunch && background && battery;
     }
 
+    /**
+     * Shared decision for every automatic trigger outside BOOT_COMPLETED (opening
+     * the app, display wake and finishing setup). The user's enable choice, a
+     * completed setup, a startable configuration, an idle capture service and the
+     * same controlled platform grants must all hold. A user stop in this boot
+     * keeps automatic starts off until the next real boot.
+     */
+    public boolean automaticStartAllowed(boolean enabled, boolean setupComplete,
+                                         boolean configurationReady, boolean captureRunning,
+                                         boolean stoppedByUserThisBoot) {
+        return enabled && setupComplete && configurationReady && !captureRunning
+                && !stoppedByUserThisBoot && automaticCaptureAvailable();
+    }
+
     public Action onBoot(boolean enabled, boolean configurationReady) {
         if (!enabled) return Action.DISABLED;
         return configurationReady && automaticCaptureAvailable()

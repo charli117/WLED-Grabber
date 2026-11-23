@@ -21,23 +21,43 @@ import androidx.appcompat.widget.SwitchCompat;
 import com.abrenoch.wledgrabber.common.R;
 import com.abrenoch.wledgrabber.common.util.LocaleHelper;
 
-/** Setup only: observes access and saves a boot preference; never starts capture. */
+/**
+ * First-run setup for the automatic-start preference. It observes access
+ * afresh and saves only the user's choice; a TV host may request one automatic
+ * start after an enabled completion through {@link AutomaticStart}.
+ */
 public final class StartupSetupActivity extends AppCompatActivity {
+    /**
+     * TV host opts in to starting capture immediately after setup completes.
+     * The shared page is also used by mobile, where this trigger is not wired.
+     */
+    public static final String EXTRA_AUTO_START_ON_COMPLETE = "extra_auto_start_on_complete";
+
     private StartupAccess access;
+    private boolean autoStartOnComplete;
     private SwitchCompat bootEnabled;
     private Button continueButton;
     private TextView error;
 
     /** Returns true only when the first-run page was opened. */
     public static boolean showIfNeeded(Activity activity) {
+        return showIfNeeded(activity, false);
+    }
+
+    public static boolean showIfNeeded(Activity activity, boolean autoStartOnComplete) {
         if (new StartupAccess(activity).hasCompletedSetup()) return false;
-        open(activity);
+        open(activity, autoStartOnComplete);
         return true;
     }
 
     /** Explicit entry point for revisiting setup from either mobile or TV settings. */
     public static void open(Activity activity) {
-        activity.startActivity(new Intent(activity, StartupSetupActivity.class));
+        open(activity, false);
+    }
+
+    public static void open(Activity activity, boolean autoStartOnComplete) {
+        activity.startActivity(new Intent(activity, StartupSetupActivity.class)
+                .putExtra(EXTRA_AUTO_START_ON_COMPLETE, autoStartOnComplete));
     }
 
     @Override
@@ -51,6 +71,7 @@ public final class StartupSetupActivity extends AppCompatActivity {
         setContentView(R.layout.activity_startup_setup);
         setTitle(R.string.startup_title);
         access = new StartupAccess(this);
+        autoStartOnComplete = getIntent().getBooleanExtra(EXTRA_AUTO_START_ON_COMPLETE, false);
         bootEnabled = findViewById(R.id.startup_boot_enabled);
         continueButton = findViewById(R.id.startup_continue);
         error = findViewById(R.id.startup_error);
@@ -126,6 +147,11 @@ public final class StartupSetupActivity extends AppCompatActivity {
         if (!access.completeSetup(enabled)) {
             showError(R.string.startup_save_failed);
             return;
+        }
+        if (enabled && autoStartOnComplete) {
+            // TV host: completing setup is itself an automatic-start trigger; the
+            // shared gate still requires a startable configuration and idle capture.
+            AutomaticStart.request(this);
         }
         finish();
     }

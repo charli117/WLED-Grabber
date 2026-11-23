@@ -69,7 +69,7 @@
   <string name="pref_summary_use_avg_color">Sends the average color of your device\'s screen rather than an image of it</string>
   <string name="boot_reminder_channel">Startup reminder</string>
   <string name="boot_reminder_title">Screen grabbing is not running</string>
-  <string name="boot_reminder_text">Open WLED Grabber and grant screen capture when you are ready. Background capture is not started automatically.</string>
+  <string name="boot_reminder_text">Open WLED Grabber and grant screen capture when you are ready. Automatic start did not run on this boot.</string>
   <string name="wled_setup_title">WLED connection</string>
   <string name="wled_setup_host">WLED host or IP</string>
   <string name="wled_setup_http_port">WLED HTTP port</string>
@@ -82,6 +82,7 @@
   <string name="wled_setup_invalid">Check the highlighted fields before saving.</string>
   <string name="wled_start_title">Confirm WLED addressing</string>
   <string name="wled_start_title_auto">Starting capture</string>
+  <string name="wled_start_title_failed">Capture not started</string>
   <string name="wled_start_description">These checks describe the WLED configuration, not this app. Capture starts only after a fresh device observation matches them.</string>
   <string name="wled_start_offset">Realtime offset is 0</string>
   <string name="wled_start_segment">Main segment only is off</string>

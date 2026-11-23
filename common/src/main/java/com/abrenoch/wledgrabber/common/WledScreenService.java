@@ -55,6 +55,7 @@ import com.abrenoch.wledgrabber.common.network.wled.UdpDatagramSink;
 import com.abrenoch.wledgrabber.common.network.wled.WledDevice;
 import com.abrenoch.wledgrabber.common.network.wled.WledHttpClient;
 import com.abrenoch.wledgrabber.common.network.wled.WledSession;
+import com.abrenoch.wledgrabber.common.startup.StartupAccess;
 import com.abrenoch.wledgrabber.common.network.wled.WledFrameSink;
 import com.abrenoch.wledgrabber.common.startup.StartConfirmationStore;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
@@ -231,6 +232,10 @@ public class WledScreenService extends Service {
                 break;
             case ACTION_STOP:
             case ACTION_EXIT:
+                if (running) {
+                    // A user stop also opts out of automatic starts until the next boot.
+                    new StartupAccess(this).suppressAutomaticStartUntilNextBoot();
+                }
                 stopCapture("user stop");
                 break;
             case GET_STATUS:
@@ -450,6 +455,10 @@ public class WledScreenService extends Service {
             streamer.start(epoch, OutputOwner.CAPTURE, physicalCount, channels);
             running = true;
             stopping = false;
+            // A successful start (manual or automatic) restores automatic starts
+            // and invalidates any boot reminder still on screen.
+            new StartupAccess(this).clearAutomaticStartSuppression();
+            WledBootReceiver.dismissReminder(this);
             attachSceneSelection();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && displayManager != null) {
                 Display defaultDisplay = displayManager.getDisplay(Display.DEFAULT_DISPLAY);

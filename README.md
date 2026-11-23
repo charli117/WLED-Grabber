@@ -21,7 +21,7 @@ WLED Grabber is an Android screen grabber that sends the colors of the screen di
 - **WLED protocols**: DRGB/DNRGB for RGB and DDP for RGBW; DDP is also available for RGB. Type-5/DNRGBW is not used.
 - **Device setup**: NSD discovery, a bounded local scan, and manual host/port entry. Control and readback use `/json/info` and `/json/state`.
 - **Shared UI**: complete mobile settings with a Quick Settings tile; TV-first Leanback setup with a real-time layout editor; shared preview and three test patterns (four-side colors, walking pixel, solid color).
-- **Controlled background start**: on Android 10 (API 29) devices with the documented permissions, boot can request one capture session through `BootActivity`; otherwise boot only posts a visible reminder.
+- **Controlled automatic start**: on Android 10 (API 29) devices with the documented permissions and a completed setup, capture can start automatically after boot, when the TV app opens, when the display wakes, and after setup completes; otherwise boot only posts a visible reminder. A manual stop keeps automatic starts off until the next boot.
 - **Deterministic stop**: a single stop barrier sends a black frame, turns WLED off over HTTP, and reads the device state back. The release state is `CONFIRMED` only after readback; otherwise it is `UNCONFIRMED`.
 
 **Not in scope**: cloud/remote access, multi-device sync groups, audio capture, DRM bypass, 2D matrix/PWM layouts, screen-content recognition, WLED firmware modifications, and Google Play distribution.
@@ -30,7 +30,7 @@ WLED Grabber is an Android screen grabber that sends the colors of the screen di
 
 - **WLED real-time addressing**: offset 0, DMX start address 1, main-segment-only off, and no extra LED map or reversed bus.
 - **RGBW**: DDP plus WLED auto-white set to Manual; the global override must not be set back to automatic.
-- **Controlled boot on Android 10**: first-time setup completed, the documented ADB app-ops, a background-start capability (overlay or device owner), and battery whitelisting. See the [configuration and troubleshooting guide](docs/guides/configuration-and-troubleshooting.md).
+- **Controlled automatic start on Android 10**: first-time setup completed, the documented ADB app-ops, a background-start capability (overlay or device owner), and battery whitelisting. See the [configuration and troubleshooting guide](docs/guides/configuration-and-troubleshooting.md).
 
 ### Compatibility and acceptance status
 
@@ -97,7 +97,7 @@ WLED Grabber 是一个 Android 屏幕采集应用，将画面颜色直接发送�
 - **WLED 协议**：RGB 使用 DRGB/DNRGB，RGBW 使用 DDP；RGB 也可选 DDP。不使用 type-5/DNRGBW。
 - **设备配置**：NSD 发现、有界本地扫描、手动填写 host/端口。控制与读回通过 `/json/info` 和 `/json/state` 完成。
 - **共享 UI**：手机端完整设置与快捷设置磁贴；TV 优先的 Leanback 设置与实时布局编辑器；共享预览与三种测试图案（四边色、行走像素、整带纯色）。
-- **受控后台启动**：Android 10（API 29）且具备文档所述权限时，开机可经 `BootActivity` 申请一次采集会话；其余情况只发送用户可见提醒。
+- **受控自动启动**：Android 10（API 29）且具备文档所述权限、已完成首次设置时，开机、打开电视应用、屏幕唤醒及完成设置后均可自动开始采集；其余情况开机只发送用户可见提醒。用户手动停止后，自动启动保持关闭直到下次开机。
 - **确定性停止**：统一停止屏障发送黑帧、通过 HTTP 关闭 WLED 并读回设备状态。只有读回确认后释放状态才为 `CONFIRMED`，否则为 `UNCONFIRMED`。
 
 **不在范围**：云端/远程访问、多设备同步组、音频采集、DRM 绕过、2D 矩阵/PWM 布局、屏幕内容识别、WLED 固件修改、Google Play 上架。
@@ -106,7 +106,7 @@ WLED Grabber 是一个 Android 屏幕采集应用，将画面颜色直接发送�
 
 - **WLED 实时寻址**：offset=0、DMX 起始地址=1、关闭 main-segment-only，且没有额外 LED map 或总线反向。
 - **RGBW**：使用 DDP，WLED auto-white 设为 Manual，且全局 override 不得改回自动。
-- **Android 10 受控自启**：已完成首次设置，具备文档中的 ADB AppOps、后台启动能力（悬浮窗或 device owner）与电池优化白名单。详见[配置与排障手册](docs/guides/configuration-and-troubleshooting.md)。
+- **Android 10 受控自动启动**：已完成首次设置，具备文档中的 ADB AppOps、后台启动能力（悬浮窗或 device owner）与电池优化白名单。详见[配置与排障手册](docs/guides/configuration-and-troubleshooting.md)。
 
 ### 兼容性与验收状态
 

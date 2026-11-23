@@ -15,7 +15,7 @@
   <string name="notification_description">正在采集屏幕内容</string>
   <string name="boot_reminder_channel">开机提醒</string>
   <string name="boot_reminder_title">屏幕采集未在运行</string>
-  <string name="boot_reminder_text">需要时请打开 WLED Grabber 并授予录屏权限；应用不会在后台自动开始采集。</string>
+  <string name="boot_reminder_text">需要时请打开 WLED Grabber 并授予录屏权限；本次开机未自动开始采集。</string>
   <string name="wled_setup_title">WLED 连接</string>
   <string name="wled_setup_host">WLED 主机或 IP</string>
   <string name="wled_setup_http_port">WLED HTTP 端口</string>
@@ -28,6 +28,7 @@
   <string name="wled_setup_invalid">请先检查标红的字段再保存。</string>
   <string name="wled_start_title">确认 WLED 寻址设置</string>
   <string name="wled_start_title_auto">开始采集</string>
+  <string name="wled_start_title_failed">未开始采集</string>
   <string name="wled_start_description">以下检查描述 WLED 端配置，不是本应用的配置。只有重新探测到的设备与这些确认项匹配后才会开始采集。</string>
   <string name="wled_start_offset">实时 offset 为 0</string>
   <string name="wled_start_segment">已关闭 main segment only</string>

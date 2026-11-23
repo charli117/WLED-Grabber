@@ -2,8 +2,8 @@
 <!-- This setup surface is localized in English and Simplified Chinese; other locales fall back to English. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="startup_title">Startup setup</string>
-    <string name="startup_description">Choose whether to start capture after boot. Automatic capture is supported only on Android 10 (API 29) with all required access. Manual capture remains available on other versions. This page does not start capture or verify a physical cold boot.</string>
-    <string name="startup_boot_enabled">Start automatically after boot</string>
+    <string name="startup_description">Choose whether WLED Grabber may start capture automatically on a supported device. Automatic capture is supported only on Android 10 (API 29) with all required access. Manual capture remains available on other versions. Real cold-boot behavior still needs separate verification.</string>
+    <string name="startup_boot_enabled">Start capture automatically</string>
     <string name="startup_capabilities_title">Current device access</string>
     <string name="startup_platform_supported">Android API %1$d: supported automatic-capture platform</string>
     <string name="startup_platform_unsupported">Android API %1$d: automatic capture is not supported; use manual capture</string>
@@ -22,11 +22,11 @@
     <string name="startup_copy_commands">Copy ADB commands</string>
     <string name="startup_commands_copied">ADB commands copied; nothing was executed</string>
     <string name="startup_clipboard_unavailable">Clipboard unavailable. Read the commands above on an authorized computer.</string>
-    <string name="startup_access_present">Required access is present. Continue saves the boot preference only; capture configuration and real cold-boot behavior still need separate verification.</string>
-    <string name="startup_access_missing">Automatic capture cannot be enabled yet. Grant all required access on Android 10 (API 29), turn off automatic boot capture, or choose manual use.</string>
-    <string name="startup_manual_hint">Continue saves automatic boot capture as off. You can start capture manually from the main screen.</string>
+    <string name="startup_access_present">Required access is present. Continue enables automatic starts; a startable capture configuration is still required, and real cold-boot behavior needs separate verification.</string>
+    <string name="startup_access_missing">Automatic capture cannot be enabled yet. Grant all required access on Android 10 (API 29), turn off automatic capture, or choose manual use.</string>
+    <string name="startup_manual_hint">Continue turns automatic capture off. You can start capture manually from the main screen.</string>
     <string name="startup_continue">Continue</string>
-    <string name="startup_manual_only">Use manually — disable automatic boot capture</string>
+    <string name="startup_manual_only">Use manually — disable automatic capture</string>
     <string name="startup_back_hint">Back cancels setup without saving this choice or marking setup complete.</string>
     <string name="startup_save_failed">Could not save setup. Setup has not been completed. Check the existing configuration and storage, then try again.</string>
     <string name="startup_settings_fallback">The direct permission page is unavailable. Find this app in system settings, then return here.</string>
