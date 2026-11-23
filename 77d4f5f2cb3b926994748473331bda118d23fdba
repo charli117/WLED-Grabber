@@ -1,0 +1,37 @@
+common/src/main/java/com/abrenoch/wledgrabber/common/BootActivity.java
+  204e8fe8152cef53 26,331-332
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/AutomaticStart.java
+  204e8fe8152cef53 18-20
+common/src/test/java/com/abrenoch/wledgrabber/common/startup/BootProbeRetryTest.java
+  204e8fe8152cef53 70-84
+docs/design/architecture.md
+  204e8fe8152cef53 407
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.4",
+  "base_commit_sha": "77d4f5f2cb3b926994748473331bda118d23fdba",
+  "prompts": {
+    "204e8fe8152cef53": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cfcd3da1-77a4-41ef-b703-5952e36cbf53",
+        "model": "deepseek-v4-flash"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 23,
+      "total_deletions": 2,
+      "accepted_lines": 23,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/ee47c0fa2702fed7ad3cd3feb9f1f1924212142cd986626897110cd2a1842126",
+      "token_usage": {
+        "input_tokens": 3507957,
+        "output_tokens": 700532,
+        "cache_read_tokens": 166592000,
+        "cache_creation_tokens": 0,
+        "total_cost": null
+      }
+    }
+  }
+}
