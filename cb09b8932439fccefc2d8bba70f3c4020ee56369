@@ -1,0 +1,37 @@
+common/src/test/java/com/abrenoch/wledgrabber/common/startup/BootProbeRetryTest.java
+  204e8fe8152cef53 1-93
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/BootProbeRetry.java
+  204e8fe8152cef53 1-51
+docs/design/architecture.md
+  204e8fe8152cef53 405
+common/src/main/java/com/abrenoch/wledgrabber/common/BootActivity.java
+  204e8fe8152cef53 14,26,42,155-162,165-166,176,181,185-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.4",
+  "base_commit_sha": "cb09b8932439fccefc2d8bba70f3c4020ee56369",
+  "prompts": {
+    "204e8fe8152cef53": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cfcd3da1-77a4-41ef-b703-5952e36cbf53",
+        "model": "deepseek-v4-flash"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 163,
+      "total_deletions": 2,
+      "accepted_lines": 163,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/a32bc866e4861ad7b6e2277bd1b0435ad2a8c999cb9c266a95f8cffeb8dc27bb",
+      "token_usage": {
+        "input_tokens": 3484970,
+        "output_tokens": 666185,
+        "cache_read_tokens": 146434944,
+        "cache_creation_tokens": 0,
+        "total_cost": null
+      }
+    }
+  }
+}
