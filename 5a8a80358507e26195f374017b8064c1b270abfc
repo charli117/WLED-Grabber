@@ -1,0 +1,81 @@
+common/src/androidTest/java/com/abrenoch/wledgrabber/common/startup/ServiceSuppressionInstrumentedTest.java
+  204e8fe8152cef53 1-52
+common/src/main/res/values/strings.xml
+  204e8fe8152cef53 72,85
+docs/fixes/2026-11-18-tv-standby.md
+  204e8fe8152cef53 3-4
+common/src/androidTest/java/com/abrenoch/wledgrabber/common/startup/StartupSetupActivityTest.java
+  204e8fe8152cef53 35,138-156,161
+common/src/androidTest/java/com/abrenoch/wledgrabber/common/startup/StartupBootReceiverInstrumentedTest.java
+  204e8fe8152cef53 149-160
+tv/src/main/java/com/abrenoch/wledgrabber/tv/activities/MainActivity.java
+  204e8fe8152cef53 28,107-109,111-116,178
+tv/src/main/AndroidManifest.xml
+  204e8fe8152cef53 12
+common/src/main/java/com/abrenoch/wledgrabber/common/WledScreenService.java
+  204e8fe8152cef53 235-238,458-461
+common/src/main/java/com/abrenoch/wledgrabber/common/WledBootReceiver.java
+  204e8fe8152cef53 14,30-31,40-41
+docs/guides/configuration-and-troubleshooting.md
+  204e8fe8152cef53 93,105-106
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/StartupSetupActivity.java
+  204e8fe8152cef53 24-28,30-35,37,44-47,49,55-60,74,151-155
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/StartCaptureActivity.java
+  204e8fe8152cef53 48,67,76-77,115-122,154,156,198,273-276,279-288,297,302-306,311-324,337,342
+common/src/androidTest/java/com/abrenoch/wledgrabber/common/startup/StartupSettingsInstrumentedTest.java
+  204e8fe8152cef53 116-140
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/AutomaticStart.java
+  204e8fe8152cef53 1-79
+common/src/main/AndroidManifest.xml
+  204e8fe8152cef53 44-45
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/StartupPolicy.java
+  204e8fe8152cef53 33-46
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/ScreenOnAutoStartReceiver.java
+  204e8fe8152cef53 1-34
+common/src/test/java/com/abrenoch/wledgrabber/common/startup/StartupPolicyTest.java
+  204e8fe8152cef53 4-6,8-9,42-81
+README.md
+  204e8fe8152cef53 24,33,100,109
+tv/src/main/java/com/abrenoch/wledgrabber/tv/TvWledGrabberApp.java
+  204e8fe8152cef53 1-27
+common/src/androidTest/java/com/abrenoch/wledgrabber/common/startup/AutomaticStartTest.java
+  204e8fe8152cef53 1-110
+common/src/main/res/values-zh-rCN/strings.xml
+  204e8fe8152cef53 18,31
+common/src/main/res/values/startup_strings.xml
+  204e8fe8152cef53 5-6,25-27,29
+common/src/main/res/values-zh-rCN/startup_strings.xml
+  204e8fe8152cef53 4-5,24-26,28
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/StartupAccess.java
+  204e8fe8152cef53 112,118-141
+docs/design/architecture.md
+  204e8fe8152cef53 376,384,407-410,435
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.4",
+  "base_commit_sha": "5a8a80358507e26195f374017b8064c1b270abfc",
+  "prompts": {
+    "204e8fe8152cef53": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cfcd3da1-77a4-41ef-b703-5952e36cbf53",
+        "model": "deepseek-v4-flash"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 615,
+      "total_deletions": 67,
+      "accepted_lines": 586,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/fc4deec67f3f790810b3798c30a464075a7329a567a7c5c1988227c5b6ae77ea",
+      "token_usage": {
+        "input_tokens": 557749,
+        "output_tokens": 496884,
+        "cache_read_tokens": 99670400,
+        "cache_creation_tokens": 0,
+        "total_cost": null
+      }
+    }
+  }
+}
