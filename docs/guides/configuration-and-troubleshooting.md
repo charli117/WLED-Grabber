@@ -120,7 +120,37 @@ adb shell cmd appops get --user 0 com.abrenoch.wledgrabber PROJECT_MEDIA
 
 ### 5.6 静态画面
 
-静态菜单、暂停视频等画面不会持续产生新帧，灯带保持最后颜色，不会因此自动熄灭；需要关灯时使用停止采集。若灯带在静态画面期间闪烁，先检查 WLED 的 Wi‑Fi 信号与实时超时，而不是画面输入。
+静态菜单、暂停视频等画面不会持续产生新帧，灯带保持最后颜色，不会因此自动熄灭；需要关灯时使用停止采集。若灯带在静态画面期间闪烁，先检查 WLED 的 Wi‑Fi 信号与实时超时，而不是画面输入。若外部画面在动（如 HDMI 输入的游戏画面）灯带却冻结，属平台采集限制，见 §5.7，不是静态画面行为。
+
+### 5.7 外部 HDMI 输入（游戏机等）无法采集
+
+**现象**：电视切到外部 HDMI 输入（如 PS5、机顶盒）时，灯带冻结在切换前最后一帧颜色，不跟随外部画面；采集服务不停止、虚拟显示仍在，logcat 无 `capture stopping` 事件（下称模式 A）。这是平台限制，不是故障，也不是 §5.6 的静态画面行为——外部画面在动，但采不到。
+
+**根因（Sony BRAVIA 4K UR3 / Android 10 / API 29 真机取证）**：外部 HDMI 输入由 TV Input Framework 以 **SIDEBAND 硬件平面**直出面板，绕过 SurfaceFlinger 合成。`dumpsys SurfaceFlinger` 可见全屏层 `composition type=SIDEBAND (5)`、`buffer=0x0 slot=-1`（无图形缓冲区）、非空 sideband 句柄，归属 Sony 外部输入服务。MediaProjection 镜像与 `screencap` 只读取缓冲区合成的画面；SIDEBAND 层没有缓冲区，因此**无新帧**，`keepAlive` 每秒重发最后一帧导致灯带冻结。
+
+- **与 HDCP 无关**：本设备关闭源端（PS5）HDCP 后复测，`screencap` 仍返回 0 字节、仍无新帧，排除「安全层排除」假设。
+- **应用代码无解**：没有公共 API 能把 SIDEBAND 硬件平面纳入虚拟显示合成，改采集参数/标志无效。架构 §1.2 已声明只采集平台允许的画面。电视自身 Android 应用内容（非受保护）可正常采集。
+- **不外推其他平台**：本结论限于目标设备实测；其他电视若以不同方式合成 HDMI 输入，表现可能不同，需各自取证。
+
+**判别步骤**（adb，电视开启网络调试）：
+
+```sh
+# 1. 切到外部 HDMI 输入后看服务是否停止（本设备为模式 A：不停止、无新帧）
+adb logcat -d -s WledScreenService:*
+# 2. 系统级截屏：外部输入下 exit=1 / 0 字节（正常 Android 内容可拍到）
+adb shell screencap -p /sdcard/t.png; adb pull /sdcard/t.png
+# 3. 合成层证据：应见 composition type=SIDEBAND 且 buffer=0x0
+adb shell dumpsys SurfaceFlinger | grep -A1 "composition type=SIDEBAND"
+# 4. 旁证：当前存在外部输入主会话
+adb shell dumpsys tv_input | grep -i mainSessionToken
+```
+
+**可行方向（均未在本项目验证）**：
+
+- 外置采集盒：HDMI 分配器 → 一路电视 + 一路 USB 采集棒 → Pi 等运行 Hyperion/HyperHDR → UDP/DDP 直发 WLED，绕开电视采集（社区成熟路线）。
+- 电视端 USB UVC 采集棒直插：理论可行，但电视 USB host 兼容性与 SoC 解码性能未验证。
+
+**与外置盒共存注意**：本设备切 HDMI 时 App **不自动停止**，仍以 1Hz 心跳重发冻结颜色（模式 A）。使用外置盒时需手动停止 App 采集，避免两个发送者抢色（同一时间只能有一个发送者，见 §8）。
 
 ## 6. 隐私与安全边界
 
@@ -141,6 +171,7 @@ adb shell cmd appops get --user 0 com.abrenoch.wledgrabber PROJECT_MEDIA
 | 500/1000/2000 灯 | 未验证 |
 | ESP8266 | 保留入口/警告，未继承 ESP32 性能结论 |
 | Sony KD55XD8005 | 目标设备；采集与停止读回已验证；遥控器/大字体/物理 60fps 待验收 |
+| 外部 HDMI 输入 | 不支持：TIF SIDEBAND 硬件平面绕过 Android 合成，目标设备真机取证见 §5.7；电视自身 Android 应用内容可采集 |
 | 启动前 READY | 已接线：`StartCaptureActivity` 要求逐项确认 WLED 寻址后即时探测，`StartConfirmationStore` 按设备保存确认；服务启动前用 `DeviceReadiness` 复验，缺失或不匹配的观察直接拒绝（CFG-2） |
 | 设备观察/身份变化 | 已接线：服务每 5 秒后台观察，超过 10 秒标记 stale；设备身份变化停止采集并保留未确认释放结果（NET-3/TV-1） |
 | 旋转/resize | 已实现、待实机验证：API 34 使用 `onCapturedContentResize`，其他版本监听默认屏变化，在同一 VirtualDisplay 上 resize + setSurface 并递增 generation；尚无活动投屏下的实机证据（CAP-2） |
