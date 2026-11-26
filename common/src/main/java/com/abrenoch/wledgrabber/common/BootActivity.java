@@ -74,6 +74,7 @@ public class BootActivity extends AppCompatActivity {
         return thread;
     });
     private boolean automatic;
+    private long holdId;
     private boolean observingStart;
     private boolean queryingExistingService;
     private WledDevice bootObserved;
@@ -102,6 +103,7 @@ public class BootActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         automatic = getIntent().getBooleanExtra(EXTRA_AUTOMATIC_BOOT, false);
+        holdId = getIntent().getLongExtra(AutomaticStart.EXTRA_HOLD_ID, 0L);
         awaitingConsent = savedInstanceState != null
                 && savedInstanceState.getBoolean(STATE_AWAITING_CONSENT, false);
         // Let Android deliver the outstanding result before querying an idle service again.
@@ -328,8 +330,12 @@ public class BootActivity extends AppCompatActivity {
     }
 
     @Override protected void onDestroy() {
-        // This attempt is over; foreground/wake triggers may retry immediately.
-        AutomaticStart.releaseAutomaticAttempt();
+        // A configuration change recreates this gate while the probe/consent is
+        // still live; the rebuilt instance inherits the hold. Only a real finish
+        // releases it, and only while this instance still owns it.
+        if (!isChangingConfigurations()) {
+            AutomaticStart.releaseAutomaticAttempt(holdId);
+        }
         stopObservingStart();
         validator.shutdownNow();
         super.onDestroy();

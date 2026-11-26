@@ -46,6 +46,7 @@ public class StartCaptureActivity extends AppCompatActivity {
     /** Returning users skip the one-time addressing confirmations. */
     public static final String EXTRA_AUTO_START = "extra_auto_start";
     private static final String STATE_CONSENT_PENDING = "state_consent_pending";
+    private static final String STATE_HOLD_ID = "state_hold_id";
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "wled-start-verify");
@@ -66,6 +67,7 @@ public class StartCaptureActivity extends AppCompatActivity {
     private boolean verifying;
     private boolean consentPending;
     private boolean autoStart;
+    private long holdId;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -75,6 +77,9 @@ public class StartCaptureActivity extends AppCompatActivity {
         observed = BootActivity.observedFrom(savedInstanceState);
         consentPending = savedInstanceState != null
                 && savedInstanceState.getBoolean(STATE_CONSENT_PENDING, false);
+        holdId = savedInstanceState != null
+                ? savedInstanceState.getLong(STATE_HOLD_ID, 0L)
+                : getIntent().getLongExtra(AutomaticStart.EXTRA_HOLD_ID, 0L);
         title = findViewById(R.id.start_capture_title);
         description = findViewById(R.id.start_capture_description);
         root = findViewById(R.id.start_capture_root);
@@ -312,6 +317,11 @@ public class StartCaptureActivity extends AppCompatActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(EXTRA_AUTO_START, false)) {
+            // A later automatic trigger owns a newer hold; adopt its id so this
+            // instance's eventual finish releases the current gate, not a stale one.
+            holdId = intent.getLongExtra(AutomaticStart.EXTRA_HOLD_ID, holdId);
+        }
         if (!autoStart || verifying || consentPending || intent == null || snapshot == null) {
             return;
         }
@@ -335,11 +345,17 @@ public class StartCaptureActivity extends AppCompatActivity {
         // The observation is safe to restore; the consent token is never stored.
         BootActivity.putObserved(state, observed);
         state.putBoolean(STATE_CONSENT_PENDING, consentPending);
+        state.putLong(STATE_HOLD_ID, holdId);
     }
 
     @Override
     protected void onDestroy() {
-        AutomaticStart.releaseAutomaticAttempt();
+        // A configuration change recreates this gate mid-verification/consent; the
+        // rebuilt instance inherits the hold. Only a real finish releases it, and
+        // only while this instance still owns it (a manual entry owns nothing).
+        if (!isChangingConfigurations()) {
+            AutomaticStart.releaseAutomaticAttempt(holdId);
+        }
         worker.shutdownNow();
         super.onDestroy();
     }

@@ -55,7 +55,22 @@ public class AutomaticStartTest {
         assertFalse("a launched gate holds the next automatic trigger",
                 AutomaticStart.request(context, allGrants, true, true, true, false, false));
 
-        AutomaticStart.releaseAutomaticAttempt();
+        AutomaticStart.releaseAutomaticAttempt(launch.getLongExtra(AutomaticStart.EXTRA_HOLD_ID, 0L));
+        assertTrue(AutomaticStart.request(context, allGrants, true, true, true, false, false));
+    }
+
+    @Test
+    public void staleReleaseDoesNotClearANewerHold() {
+        long first = AutomaticStart.holdAutomaticAttempt();
+        AutomaticStart.clearAttemptHoldForTest();
+        long second = AutomaticStart.holdAutomaticAttempt();
+
+        AutomaticStart.releaseAutomaticAttempt(first);
+        assertFalse("a stale gate finish must not unlock the newer attempt",
+                AutomaticStart.request(context, allGrants, true, true, true, false, false));
+        assertTrue(launches.isEmpty());
+
+        AutomaticStart.releaseAutomaticAttempt(second);
         assertTrue(AutomaticStart.request(context, allGrants, true, true, true, false, false));
     }
 
