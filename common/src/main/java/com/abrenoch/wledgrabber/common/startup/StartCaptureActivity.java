@@ -24,9 +24,9 @@ import com.abrenoch.wledgrabber.common.network.wled.ReadyDevice;
 import com.abrenoch.wledgrabber.common.network.wled.StartConfirmation;
 import com.abrenoch.wledgrabber.common.network.wled.WledDevice;
 import com.abrenoch.wledgrabber.common.network.wled.WledHttpClient;
+import com.abrenoch.wledgrabber.common.util.ConfigErrorText;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
 import com.abrenoch.wledgrabber.common.util.ConfigValidator;
-import com.abrenoch.wledgrabber.common.util.FieldError;
 import com.abrenoch.wledgrabber.common.util.Preferences;
 import com.abrenoch.wledgrabber.common.util.PreferencesConfigStorage;
 import com.abrenoch.wledgrabber.common.util.ValidationResult;
@@ -243,7 +243,7 @@ public class StartCaptureActivity extends AppCompatActivity {
                 if (evaluation.isValid()) {
                     ready = evaluation.value();
                 } else {
-                    failure = describe(evaluation.errors().get(0));
+                    failure = ConfigErrorText.describe(this, evaluation.errors().get(0));
                 }
             }
             final ReadyDevice verified = ready;
@@ -330,13 +330,6 @@ public class StartCaptureActivity extends AppCompatActivity {
             // still-visible failure gate (singleTop routes the intent here).
             beginVerification();
         }
-    }
-
-    private static String describe(FieldError error) {
-        if (error == null) {
-            return "";
-        }
-        return error.detail() != null ? error.detail() : error.code().name();
     }
 
     @Override

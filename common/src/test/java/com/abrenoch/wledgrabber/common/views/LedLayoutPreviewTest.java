@@ -11,6 +11,7 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Set;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -201,5 +202,39 @@ public class LedLayoutPreviewTest {
         }
         assertEquals("only the selected and unselected variants exist per rectangle",
                 274 * 2, seen.size());
+    }
+
+    @Test
+    public void labelsArePrecomputedAtBuildTime() {
+        CompiledLayout layout = layout(10, 0, 0, 0, 3, 2, 0, false,
+                GapMode.SKIP, 7, 100, 100);
+        PreviewModel model = PreviewModel.build(layout, 0);
+        for (PreviewModel.PreviewRect rect : model.rects()) {
+            assertEquals(Integer.toString(rect.physicalIndex()), rect.label());
+        }
+        PreviewModel next = model.select(1);
+        for (PreviewModel.PreviewRect rect : next.rects()) {
+            assertEquals("re-selection reuses precomputed labels",
+                    Integer.toString(rect.physicalIndex()), rect.label());
+        }
+    }
+
+    @Test
+    public void cornersDefensiveCopyIsIndependentOfTheModel() {
+        CompiledLayout layout = layout(86, 90, 49, 49, 0, 0, 161, true,
+                GapMode.SKIP, 274, 640, 360);
+        PreviewModel model = PreviewModel.build(layout, 0);
+        double[] original = model.corners();
+        double[] mutated = model.corners();
+        mutated[0] = 99.0;
+        mutated[2] = -99.0;
+        assertArrayEquals("callers may mutate the copy without affecting the model",
+                original, model.corners(), 0.0);
+    }
+
+    @Test
+    public void defaultErrorSentinelIsStable() {
+        assertEquals(PreviewModel.DEFAULT_ERROR, PreviewModel.error(null).error());
+        assertEquals(PreviewModel.DEFAULT_ERROR, PreviewModel.build(null, 0).error());
     }
 }

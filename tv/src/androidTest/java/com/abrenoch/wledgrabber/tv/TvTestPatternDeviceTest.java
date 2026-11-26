@@ -7,6 +7,7 @@ import android.content.Intent;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.abrenoch.wledgrabber.common.WledGrabberApp;
 import com.abrenoch.wledgrabber.common.network.wled.StateReadResult;
 import com.abrenoch.wledgrabber.common.network.wled.WledHttpClient;
 import com.abrenoch.wledgrabber.common.views.TestPatternActivity;
@@ -34,6 +35,9 @@ public class TvTestPatternDeviceTest {
         context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         WledTestSupport.probeOrSkip();
         WledTestSupport.clearConfig(context);
+        // The terminal-status contract below matches EN tokens; pin the app
+        // locale so it also holds on zh devices (LocaleHelper.wrap reads it).
+        WledGrabberApp.setLanguage(context, WledGrabberApp.LANGUAGE_EN);
         WledTestSupport.seedConfig(context);
     }
 

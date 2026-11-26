@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="8dp"
-            android:textColor="#b00020" />
+            android:textColor="@color/error_text" />
 
         <CheckBox
             android:id="@+id/start_confirm_offset"

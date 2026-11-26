@@ -7,9 +7,11 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.abrenoch.wledgrabber.common.R;
 import com.abrenoch.wledgrabber.common.led.ClassicLedLayout;
 import com.abrenoch.wledgrabber.common.led.CompiledLayout;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
+import com.abrenoch.wledgrabber.common.util.ConfigErrorText;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
 import com.abrenoch.wledgrabber.common.util.ConfigValidator;
 import com.abrenoch.wledgrabber.common.util.Preferences;
@@ -24,6 +26,7 @@ public class LayoutPreviewActivity extends AppCompatActivity {
         super.attachBaseContext(
                 com.abrenoch.wledgrabber.common.util.LocaleHelper.wrap(newBase));
     }
+    private static final String STATE_SELECTED_PHYSICAL = "state_selected_physical";
     private LedLayoutPreviewView preview;
     private TextView status;
     private ConfigSnapshot snapshot;
@@ -45,28 +48,39 @@ public class LayoutPreviewActivity extends AppCompatActivity {
         ValidationResult<ConfigSnapshot> loaded = repository.load();
         snapshot = repository.committedSnapshot();
         if (!loaded.isValid()) {
-            preview.setError(loaded.errors().isEmpty() ? "invalid config"
-                    : loaded.errors().get(0).toString());
-            status.setText("configuration invalid");
+            preview.setError(loaded.errors().isEmpty()
+                    ? getString(R.string.wled_preview_invalid_config)
+                    : ConfigErrorText.describe(this, loaded.errors().get(0)));
+            status.setText(R.string.wled_preview_config_invalid);
             return;
         }
         if (snapshot == null) {
-            preview.setError("no committed config");
+            preview.setError(getString(R.string.wled_preview_no_config));
             return;
         }
         int physical = Math.max(1, snapshot.device().physicalLedCount());
         ValidationResult<CompiledLayout> compiled = new ClassicLedLayout().compile(
                 snapshot.layout(), physical, 640, 360);
         if (!compiled.isValid()) {
-            preview.setError(compiled.errors().get(0).toString());
-            status.setText("layout invalid");
+            preview.setError(ConfigErrorText.describe(this, compiled.errors().get(0)));
+            status.setText(R.string.wled_preview_layout_invalid);
             return;
         }
-        preview.setLayout(compiled.value(), 0);
-        status.setText("physical 0");
+        int selected = savedInstanceState != null
+                ? savedInstanceState.getInt(STATE_SELECTED_PHYSICAL, 0) : 0;
+        preview.setLayout(compiled.value(), selected);
+        int actual = preview.selectedPhysical();
+        status.setText(getString(R.string.wled_preview_selection, actual,
+                compiled.value().mapping().physicalToLogical(actual)));
         preview.setOnIndexSelectedListener(index -> {
             int logical = compiled.value().mapping().physicalToLogical(index);
-            status.setText("physical " + index + " -> logical " + logical);
+            status.setText(getString(R.string.wled_preview_selection, index, logical));
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putInt(STATE_SELECTED_PHYSICAL, preview.selectedPhysical());
     }
 }

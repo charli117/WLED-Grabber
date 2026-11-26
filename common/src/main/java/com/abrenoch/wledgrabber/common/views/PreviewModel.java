@@ -13,17 +13,22 @@ import java.util.List;
 
 /** Pure drawing model for the shared layout preview; never recomputes geometry. */
 public final class PreviewModel {
+    /** Internal sentinel for an absent layout; the View renders a localized string for it. */
+    public static final String DEFAULT_ERROR = "layout unavailable";
+
     public static final class PreviewRect {
         private final LedSampleRect geometry;
         private final int physicalIndex;
         private final boolean black;
         private final boolean selected;
+        private final String label;
 
         private PreviewRect(LedSampleRect rect, int physicalIndex, boolean black, boolean selected) {
             this.geometry = rect;
             this.physicalIndex = physicalIndex;
             this.black = black;
             this.selected = selected;
+            this.label = Integer.toString(physicalIndex);
         }
 
         public double hmin() {
@@ -52,6 +57,11 @@ public final class PreviewModel {
 
         public int physicalIndex() {
             return physicalIndex;
+        }
+
+        /** Precomputed at build time so the draw path allocates no label strings. */
+        public String label() {
+            return label;
         }
 
         public boolean black() {
@@ -105,12 +115,12 @@ public final class PreviewModel {
         List<PreviewRect> none = Collections.emptyList();
         return new PreviewModel(none, none, none, null,
                 new double[]{0, 0, 1, 0, 1, 1, 0, 1}, 0, 0, 0, 0, 0,
-                GapMode.SKIP, -1, -1, message == null ? "layout unavailable" : message);
+                GapMode.SKIP, -1, -1, message == null ? DEFAULT_ERROR : message);
     }
 
     public static PreviewModel build(CompiledLayout layout, int selectedPhysical) {
         if (layout == null || layout.mapping() == null) {
-            return error("layout unavailable");
+            return error(DEFAULT_ERROR);
         }
         LedMapping mapping = layout.mapping();
         int physicalCount = mapping.physicalLedCount();

@@ -3,21 +3,27 @@ package com.abrenoch.wledgrabber.tv;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.view.KeyEvent;
+import android.view.View;
 
 import androidx.leanback.widget.GuidedAction;
 import androidx.test.espresso.NoMatchingRootException;
 import androidx.test.espresso.NoMatchingViewException;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.abrenoch.wledgrabber.common.performance.PerformanceSample;
 import com.abrenoch.wledgrabber.tv.activities.ManualSetupActivity;
 import com.abrenoch.wledgrabber.tv.activities.PerformanceActivity;
 import com.abrenoch.wledgrabber.tv.fragments.settings.WledConnectionStepFragment;
+import com.abrenoch.wledgrabber.tv.views.PerformanceChartView;
 
 import org.junit.After;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static androidx.test.espresso.Espresso.onView;
@@ -112,6 +118,35 @@ public class TvPerformanceSettingsTest {
             }
         }
         assertTrue("back must return to the settings hub", hubBack);
+    }
+
+    /**
+     * TV-1: update() precomputes segments, axis and labels once; redraws without
+     * a new history version must stay pixel-identical (and allocation-free).
+     * Samples include a gap (line break), a NaN CPU point and a lone sample (dot).
+     */
+    @Test public void chartRedrawWithoutUpdateIsIdentical() {
+        instrumentation.runOnMainSync(() -> {
+            PerformanceChartView chart = new PerformanceChartView(instrumentation.getTargetContext(), null);
+            chart.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
+            chart.layout(0, 0, 800, 400);
+            long end = 1_700_000_000_000L;
+            List<PerformanceSample> samples = Arrays.asList(
+                    new PerformanceSample(end - 7_200_000, 12.5f, 200 * 1024),
+                    new PerformanceSample(end - 7_140_000, 20f, 210 * 1024),
+                    new PerformanceSample(end - 3_600_000, Float.NaN, 220 * 1024),
+                    new PerformanceSample(end - 3_540_000, 8f, 205 * 1024),
+                    new PerformanceSample(end - 60_000, 5f, 190 * 1024));
+            for (int mode : new int[]{PerformanceChartView.MODE_MEMORY, PerformanceChartView.MODE_CPU}) {
+                chart.update(mode, samples, end);
+                Bitmap first = Bitmap.createBitmap(800, 400, Bitmap.Config.ARGB_8888);
+                chart.draw(new Canvas(first));
+                Bitmap second = Bitmap.createBitmap(800, 400, Bitmap.Config.ARGB_8888);
+                chart.draw(new Canvas(second));
+                assertTrue("redraw without update changed pixels (mode " + mode + ")", first.sameAs(second));
+            }
+        });
     }
 
     /** Key presses can land while a window transition leaves no focusable root. */

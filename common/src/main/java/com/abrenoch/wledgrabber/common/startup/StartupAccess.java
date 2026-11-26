@@ -98,6 +98,11 @@ public final class StartupAccess {
     }
 
     public boolean captureServiceRunning() {
+        return captureServiceRunning(context);
+    }
+
+    /** Shared own-service lookup; getRunningServices stays the state source by design. */
+    public static boolean captureServiceRunning(Context context) {
         ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
         if (manager == null) return false;
         for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {

@@ -13,6 +13,7 @@ import com.abrenoch.wledgrabber.common.network.wled.Capabilities;
 import com.abrenoch.wledgrabber.common.network.wled.ProbeResult;
 import com.abrenoch.wledgrabber.common.network.wled.WledHttpClient;
 import com.abrenoch.wledgrabber.common.startup.StartCaptureActivity;
+import com.abrenoch.wledgrabber.common.util.ConfigErrorText;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
 import com.abrenoch.wledgrabber.common.util.ConfigValidator;
 import com.abrenoch.wledgrabber.common.util.Preferences;
@@ -326,8 +327,7 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
             ValidationResult<ConfigSnapshot> result = controller.save();
             if (!result.isValid()) {
                 showToast(getString(R.string.wled_setup_invalid) + " "
-                        + result.errors().get(0).field() + ":"
-                        + result.errors().get(0).code());
+                        + ConfigErrorText.describe(requireContext(), result.errors().get(0)));
                 return;
             }
             showToast(getString(R.string.wled_setup_saved));
@@ -374,6 +374,9 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
             showToast(getString(R.string.wled_setup_invalid));
             return;
         }
+        // The worker formats the readout with this context so it stays valid
+        // even if the fragment detaches before the probe returns.
+        android.content.Context context = requireContext();
         probeExecutor.execute(() -> {
             ProbeResult result;
             try (WledHttpClient client = new WledHttpClient()) {
@@ -382,9 +385,10 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
             final String message;
             if (result.isSuccess()) {
                 Capabilities capabilities = result.device().capabilities();
-                message = result.device().firmwareVersion()
-                        + " LEDs=" + result.device().observedLedCount()
-                        + " channel=" + (capabilities == null ? "?" : capabilities.channelHint());
+                message = context.getString(R.string.wled_setup_test_result,
+                        result.device().firmwareVersion(),
+                        result.device().observedLedCount(),
+                        capabilities == null ? "?" : capabilities.channelHint());
             } else {
                 message = String.valueOf(result.errorType());
             }

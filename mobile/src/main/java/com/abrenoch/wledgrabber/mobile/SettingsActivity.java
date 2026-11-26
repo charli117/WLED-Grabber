@@ -21,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.abrenoch.wledgrabber.common.WledGrabberApp;
 import com.abrenoch.wledgrabber.common.led.ConfigFields;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
+import com.abrenoch.wledgrabber.common.util.ConfigErrorText;
 import com.abrenoch.wledgrabber.common.util.ConfigFieldLabels;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
 import com.abrenoch.wledgrabber.common.util.ConfigValidator;
@@ -48,6 +49,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
     public static final String EXTRA_SHOW_TOAST_KEY = "extra_show_toast_key";
     public static final int EXTRA_SHOW_TOAST_SETUP_REQUIRED_FOR_QUICK_TILE = 1;
+    private static final String STATE_DRAFT = "draft_values";
 
     private final Map<String, View> inputs = new LinkedHashMap<>();
     private SettingsDraftController controller;
@@ -59,6 +61,7 @@ public class SettingsActivity extends AppCompatActivity {
         controller = new SettingsDraftController(new ConfigRepository(
                 new PreferencesConfigStorage(new Preferences(this)), new ConfigValidator()));
         ValidationResult<ConfigSnapshot> loaded = controller.load();
+        restoreDraft(savedInstanceState);
         buildUi();
         populate();
         if (!loaded.isValid()) {
@@ -72,6 +75,29 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
+    /** Re-applies unsaved edits after a configuration change; values stay in the
+     *  draft and are validated by save() exactly like typed input, never persisted here. */
+    private void restoreDraft(Bundle savedInstanceState) {
+        if (savedInstanceState == null) {
+            return;
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, String> saved =
+                (Map<String, String>) savedInstanceState.getSerializable(STATE_DRAFT);
+        if (saved != null) {
+            for (Map.Entry<String, String> entry : saved.entrySet()) {
+                controller.set(entry.getKey(), entry.getValue());
+            }
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        collectInputs();
+        outState.putSerializable(STATE_DRAFT, new LinkedHashMap<>(controller.draft().asMap()));
+    }
+
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
@@ -82,7 +108,8 @@ public class SettingsActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         errorView = new TextView(this);
-        errorView.setTextColor(0xffb00020);
+        errorView.setTextColor(androidx.core.content.ContextCompat.getColor(
+                this, com.abrenoch.wledgrabber.common.R.color.error_text));
         root.addView(errorView);
 
         TextView title = new TextView(this);
@@ -106,7 +133,13 @@ public class SettingsActivity extends AppCompatActivity {
             } else {
                 EditText editText = new EditText(this);
                 editText.setSingleLine(true);
-                editText.setInputType(InputType.TYPE_CLASS_TEXT);
+                if (isText(field)) {
+                    editText.setInputType(InputType.TYPE_CLASS_TEXT);
+                } else {
+                    editText.setInputType(InputType.TYPE_CLASS_NUMBER
+                            | (ConfigFields.LED_INPUT_POSITION.equals(field)
+                            ? InputType.TYPE_NUMBER_FLAG_SIGNED : 0));
+                }
                 input = editText;
             }
             labelInput(label, input);
@@ -146,16 +179,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void save() {
-        for (Map.Entry<String, View> entry : inputs.entrySet()) {
-            View view = entry.getValue();
-            String value;
-            if (view instanceof CheckBox) {
-                value = Boolean.toString(((CheckBox) view).isChecked());
-            } else {
-                value = ((EditText) view).getText().toString().trim();
-            }
-            controller.set(entry.getKey(), value);
-        }
+        collectInputs();
         ValidationResult<ConfigSnapshot> result = controller.save();
         if (result.isValid()) {
             Toast.makeText(this, com.abrenoch.wledgrabber.common.R.string.settings_saved,
@@ -166,6 +190,19 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
+    private void collectInputs() {
+        for (Map.Entry<String, View> entry : inputs.entrySet()) {
+            View view = entry.getValue();
+            String value;
+            if (view instanceof CheckBox) {
+                value = Boolean.toString(((CheckBox) view).isChecked());
+            } else {
+                value = ((EditText) view).getText().toString().trim();
+            }
+            controller.set(entry.getKey(), value);
+        }
+    }
+
     private void showErrors(List<FieldError> errors) {
         StringBuilder builder = new StringBuilder();
         for (int i = 0; i < errors.size() && i < 5; i++) {
@@ -173,7 +210,7 @@ public class SettingsActivity extends AppCompatActivity {
                 builder.append('\n');
             }
             FieldError error = errors.get(i);
-            builder.append(error.field()).append(": ").append(error.code());
+            builder.append(ConfigErrorText.describe(this, error));
         }
         errorView.setText(builder.toString());
     }
@@ -230,6 +267,15 @@ public class SettingsActivity extends AppCompatActivity {
                 || ConfigFields.BOOT.equals(field)
                 || ConfigFields.QUALITY_CROP_BLACK_BARS.equals(field)
                 || ConfigFields.QUALITY_LINEAR_AVERAGE.equals(field);
+    }
+
+    /** Free-text/enum fields per ConfigValidator; every other non-boolean field is an integer. */
+    private static boolean isText(String field) {
+        return ConfigFields.WLED_HOST.equals(field)
+                || ConfigFields.WLED_PROTOCOL.equals(field)
+                || ConfigFields.WLED_RGBW_MODE.equals(field)
+                || ConfigFields.WLED_RGBW_WHITE_MODE.equals(field)
+                || ConfigFields.LED_GAP_MODE.equals(field);
     }
 
     private int dp(int value) {

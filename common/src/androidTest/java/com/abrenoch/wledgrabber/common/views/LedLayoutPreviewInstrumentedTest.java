@@ -92,6 +92,18 @@ public class LedLayoutPreviewInstrumentedTest {
         });
     }
 
+    private static void tap(LedLayoutPreviewView view, float x, float y) {
+        long down = android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent downEvent = android.view.MotionEvent.obtain(
+                down, down, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+        view.onTouchEvent(downEvent);
+        downEvent.recycle();
+        android.view.MotionEvent upEvent = android.view.MotionEvent.obtain(
+                down, down + 50, android.view.MotionEvent.ACTION_UP, x, y, 0);
+        view.onTouchEvent(upEvent);
+        upEvent.recycle();
+    }
+
     @Test
     public void touchSelectsTheNearestPhysicalLed() {
         LedLayoutPreviewView view = newView();
@@ -106,11 +118,7 @@ public class LedLayoutPreviewInstrumentedTest {
             view.setLayout(layout274(), -1);
 
             // Top edge sits at the very top of the content box.
-            long down = android.os.SystemClock.uptimeMillis();
-            android.view.MotionEvent tap = android.view.MotionEvent.obtain(
-                    down, down, android.view.MotionEvent.ACTION_UP, 400f, 10f, 0);
-            view.onTouchEvent(tap);
-            tap.recycle();
+            tap(view, 400f, 10f);
             selected[0] = view.selectedPhysical();
         });
         assertTrue("touch on the top edge must select a physical LED, got " + selected[0],
@@ -119,14 +127,36 @@ public class LedLayoutPreviewInstrumentedTest {
         final int first = selected[0];
         final int[] second = new int[1];
         onMain(() -> {
-            long down = android.os.SystemClock.uptimeMillis();
-            android.view.MotionEvent tap = android.view.MotionEvent.obtain(
-                    down, down, android.view.MotionEvent.ACTION_UP, 400f, 440f, 0);
-            view.onTouchEvent(tap);
-            tap.recycle();
+            tap(view, 400f, 440f);
             second[0] = view.selectedPhysical();
         });
         assertTrue("bottom tap must select a different physical LED than the top tap",
                 second[0] != first);
+    }
+
+    @Test
+    public void dragBeyondSlopDoesNotSelect() {
+        LedLayoutPreviewView view = newView();
+        onMain(() -> {
+            view.measure(android.view.View.MeasureSpec.makeMeasureSpec(800,
+                            android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(450,
+                            android.view.View.MeasureSpec.EXACTLY));
+            view.layout(0, 0, 800, 450);
+            view.setLayout(layout274(), 0);
+            int before = view.selectedPhysical();
+            long down = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent downEvent = android.view.MotionEvent.obtain(
+                    down, down, android.view.MotionEvent.ACTION_DOWN, 400f, 10f, 0);
+            view.onTouchEvent(downEvent);
+            downEvent.recycle();
+            // Release far from the press: a scroll-release must not select a LED.
+            android.view.MotionEvent upEvent = android.view.MotionEvent.obtain(
+                    down, down + 100, android.view.MotionEvent.ACTION_UP, 400f, 440f, 0);
+            view.onTouchEvent(upEvent);
+            upEvent.recycle();
+            assertEquals("a drag beyond touch slop must not change the selection",
+                    before, view.selectedPhysical());
+        });
     }
 }

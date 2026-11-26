@@ -1,6 +1,5 @@
 package com.abrenoch.wledgrabber.mobile;
 
-import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -17,6 +16,7 @@ import android.text.TextUtils;
 
 import com.abrenoch.wledgrabber.common.WledScreenService;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
+import com.abrenoch.wledgrabber.common.startup.StartupAccess;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
 import com.abrenoch.wledgrabber.common.util.ConfigValidator;
 import com.abrenoch.wledgrabber.common.util.NotificationPermission;
@@ -27,13 +27,18 @@ import com.abrenoch.wledgrabber.common.util.ValidationResult;
 @RequiresApi(api = Build.VERSION_CODES.N)
 public class WledTileService extends TileService {
     private final int REMOVE_LISTENER_DELAY = 1000 * 10; // 10 second delay to remove listener
-    private static boolean mIsListening = false;
+    // Count of live instances with a registered receiver; guarded by WledTileService.class.
+    private static int sRegisteredCount = 0;
+    private boolean mRegistered = false;
     private Handler mHandle = new Handler();
 
     private BroadcastReceiver mMessageReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             Tile tile = getQsTile();
+            if (tile == null) {
+                return;
+            }
             boolean running = intent.getBooleanExtra(WledScreenService.BROADCAST_TAG, false);
             String error = intent.getStringExtra(WledScreenService.BROADCAST_ERROR);
             tile.setState(running ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
@@ -48,12 +53,15 @@ public class WledTileService extends TileService {
     public void onStartListening() {
         super.onStartListening();
         mHandle.removeCallbacksAndMessages(null);
-        if (!mIsListening) {
-            LocalBroadcastManager.getInstance(this).registerReceiver(
-                    mMessageReceiver, new IntentFilter(WledScreenService.BROADCAST_FILTER));
-            mIsListening = true;
+        synchronized (WledTileService.class) {
+            if (!mRegistered) {
+                LocalBroadcastManager.getInstance(this).registerReceiver(
+                        mMessageReceiver, new IntentFilter(WledScreenService.BROADCAST_FILTER));
+                mRegistered = true;
+                sRegisteredCount++;
+            }
         }
-        if (isServiceRunning()) {
+        if (StartupAccess.captureServiceRunning(this)) {
             Intent intent = new Intent(this, WledScreenService.class);
             intent.setAction(WledScreenService.GET_STATUS);
             startService(intent);
@@ -73,7 +81,8 @@ public class WledTileService extends TileService {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        mIsListening = false;
+        mHandle.removeCallbacksAndMessages(null);
+        unregisterIfRegistered();
     }
 
     @Override
@@ -110,23 +119,26 @@ public class WledTileService extends TileService {
         }
     }
 
-    private boolean isServiceRunning() {
-        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-        assert manager != null;
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (WledScreenService.class.getName().equals(service.service.getClassName())) {
-                return true;
+    private Runnable unregisterReceiverRunner = this::unregisterIfRegistered;
+
+    /** Releases only this instance's registration, so a stale delayed unregister
+     *  cannot touch a newer instance's receiver or the shared listening state. */
+    private void unregisterIfRegistered() {
+        synchronized (WledTileService.class) {
+            if (!mRegistered) {
+                return;
             }
+            LocalBroadcastManager.getInstance(this).unregisterReceiver(mMessageReceiver);
+            mRegistered = false;
+            sRegisteredCount--;
         }
-        return false;
     }
 
-    private Runnable unregisterReceiverRunner = () -> {
-        LocalBroadcastManager.getInstance(this).unregisterReceiver(mMessageReceiver);
-        mIsListening = false;
-    };
-
-    public static boolean isListening() { return mIsListening; }
+    public static boolean isListening() {
+        synchronized (WledTileService.class) {
+            return sRegisteredCount > 0;
+        }
+    }
 
     /** Starts the Settings Activity if connection settings are missing
      *

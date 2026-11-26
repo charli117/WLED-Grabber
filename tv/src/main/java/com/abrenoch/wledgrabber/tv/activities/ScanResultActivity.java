@@ -8,6 +8,7 @@ import android.view.View;
 import com.abrenoch.wledgrabber.common.led.ConfigFields;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
 import com.abrenoch.wledgrabber.common.network.wled.ChannelHint;
+import com.abrenoch.wledgrabber.common.util.ConfigErrorText;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
 import com.abrenoch.wledgrabber.common.util.ConfigValidator;
 import com.abrenoch.wledgrabber.common.util.Preferences;
@@ -74,7 +75,9 @@ public class ScanResultActivity extends LeanbackActivity {
                     getResources().getString(
                             com.abrenoch.wledgrabber.common.R.string.scan_result_description,
                             partyPopper)
-                            + "\n" + version + " · LEDs=" + observedCount + " · channel=" + hint);
+                            + "\n" + getResources().getString(
+                            com.abrenoch.wledgrabber.common.R.string.scan_result_readout,
+                            version, observedCount, hint));
         }
 
         binding.konfetti.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -123,9 +126,9 @@ public class ScanResultActivity extends LeanbackActivity {
         }
         ValidationResult<ConfigSnapshot> result = controller.save();
         if (!result.isValid()) {
-            binding.scanResultDescriptionText.setText("Check settings: "
-                    + result.errors().get(0).field() + ":"
-                    + result.errors().get(0).code());
+            binding.scanResultDescriptionText.setText(
+                    getString(com.abrenoch.wledgrabber.common.R.string.wled_setup_invalid)
+                            + " " + ConfigErrorText.describe(this, result.errors().get(0)));
             return false;
         }
         return true;

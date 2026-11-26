@@ -16,6 +16,7 @@
   <string name="boot_reminder_channel">开机提醒</string>
   <string name="boot_reminder_title">屏幕采集未在运行</string>
   <string name="boot_reminder_text">需要时请打开 WLED Grabber 并授予录屏权限；本次开机未自动开始采集。</string>
+  <string name="scan_result_readout">%1$s · 灯数=%2$d · 通道=%3$s</string>
   <string name="wled_setup_title">WLED 连接</string>
   <string name="wled_setup_host">WLED 主机或 IP</string>
   <string name="wled_setup_http_port">WLED HTTP 端口</string>
@@ -24,6 +25,7 @@
   <string name="wled_setup_protocol">传输协议（auto/dnrgb/ddp）</string>
   <string name="wled_setup_rgbw">通道模式（unconfirmed/rgb/rgbw）</string>
   <string name="wled_setup_test">测试 WLED 连接</string>
+  <string name="wled_setup_test_result">%1$s 灯数=%2$d 通道=%3$s</string>
   <string name="wled_setup_saved">已保存，下次启动生效。</string>
   <string name="wled_setup_invalid">请先检查标红的字段再保存。</string>
   <string name="wled_start_title">确认 WLED 寻址设置</string>
@@ -95,6 +97,22 @@
   <string name="field_quality_saturation">饱和度（100 为中性）</string>
   <string name="field_quality_smoothing">时间平滑</string>
 
+  <!-- Validation error messages shared by mobile and TV (ConfigErrorText) -->
+  <string name="config_error_empty">必填</string>
+  <string name="config_error_number">请输入数字</string>
+  <string name="config_error_range">超出范围</string>
+  <string name="config_error_invalid">无效值</string>
+  <string name="config_error_cross">与当前布局不兼容</string>
+  <string name="config_error_schema">配置版本不受支持</string>
+  <string name="config_error_missing">缺少配置</string>
+  <string name="config_error_storage">存储访问失败</string>
+  <string name="config_error_capability">设备信息缺失</string>
+  <string name="config_error_stale">设备观察信息不再匹配</string>
+  <string name="config_error_identity">设备身份已变更</string>
+  <string name="config_error_count">灯数与设备不符</string>
+  <string name="config_error_hardware">硬件不受支持</string>
+  <string name="config_error_confirmation">需要确认</string>
+
   <!-- Settings chrome shared by mobile and TV -->
   <string name="settings_title">WLED Grabber 设置</string>
   <string name="settings_save">保存</string>
@@ -137,4 +155,26 @@
   <string name="wled_probe_off">已停止校验，未确认设备关灯。</string>
   <string name="wled_test_reopen">测试已停止。请重新打开页面开始新测试。</string>
   <string name="wled_probe_busy">请先停止采集再点亮校验。</string>
+
+  <!-- Test pattern host -->
+  <string name="wled_test_starting">正在启动测试…</string>
+  <string name="wled_test_configure_device">请先配置并确认 WLED 设备，再开始测试。</string>
+  <string name="wled_test_layout_invalid">布局无效：%1$s</string>
+  <string name="wled_test_output_busy">另一个采集/测试会话正在占用输出。</string>
+  <string name="wled_test_udp_failed">UDP 端点失败：%1$s</string>
+  <string name="wled_test_start_failed">测试无法启动。</string>
+  <string name="wled_test_running">物理=%1$d 剩余=%2$d毫秒</string>
+  <string name="wled_test_result_finished">测试结束：释放%1$s</string>
+  <string name="wled_test_result_cancelled">测试已取消：释放%1$s</string>
+  <string name="wled_test_result_error">测试出错：释放%1$s</string>
+  <string name="wled_test_release_confirmed">已确认</string>
+  <string name="wled_test_release_unconfirmed">未确认</string>
+
+  <!-- Layout preview host -->
+  <string name="wled_preview_invalid_config">配置无效</string>
+  <string name="wled_preview_config_invalid">配置无效</string>
+  <string name="wled_preview_no_config">没有已保存的配置</string>
+  <string name="wled_preview_layout_invalid">布局无效</string>
+  <string name="wled_preview_selection">物理 %1$d → 逻辑 %2$d</string>
+  <string name="wled_preview_unavailable">布局不可用</string>
 </resources>

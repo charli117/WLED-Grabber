@@ -8,6 +8,7 @@ import androidx.leanback.widget.GuidanceStylist;
 
 import com.abrenoch.wledgrabber.common.led.ConfigFields;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
+import com.abrenoch.wledgrabber.common.util.ConfigErrorText;
 import com.abrenoch.wledgrabber.common.util.ConfigFieldLabels;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
 import com.abrenoch.wledgrabber.common.util.ConfigValidator;
@@ -136,8 +137,7 @@ public class WledLayoutStepFragment extends SettingsStepBaseFragment {
             ValidationResult<ConfigSnapshot> result = controller.save();
             if (!result.isValid()) {
                 showToast(getString(com.abrenoch.wledgrabber.common.R.string.wled_setup_invalid)
-                        + " " + result.errors().get(0).field()
-                        + ":" + result.errors().get(0).code());
+                        + " " + ConfigErrorText.describe(requireContext(), result.errors().get(0)));
                 return;
             }
             showToast(getString(com.abrenoch.wledgrabber.common.R.string.wled_setup_saved));

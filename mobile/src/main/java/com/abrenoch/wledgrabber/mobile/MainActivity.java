@@ -2,7 +2,6 @@ package com.abrenoch.wledgrabber.mobile;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
-import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -21,6 +20,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.Toast;
 
+import com.abrenoch.wledgrabber.common.startup.StartupAccess;
 import com.abrenoch.wledgrabber.common.startup.StartupSetupActivity;
 import com.abrenoch.wledgrabber.common.WledScreenService;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
@@ -90,6 +90,14 @@ public class MainActivity extends AppCompatActivity implements ImageView.OnClick
         if (savedInstanceState == null) StartupSetupActivity.showIfNeeded(this);
     }
 
+    @Override
+    protected void onDestroy() {
+        LocalBroadcastManager.getInstance(this).unregisterReceiver(mMessageReceiver);
+        findViewById(R.id.sweepGradientView).animate().setListener(null).cancel();
+        findViewById(R.id.grabberStartedText).animate().setListener(null).cancel();
+        super.onDestroy();
+    }
+
     @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     @Override
     public void onClick(View view) {
@@ -104,7 +112,6 @@ public class MainActivity extends AppCompatActivity implements ImageView.OnClick
             startCaptureFlow();
         } else {
             stopScreenRecorder();
-            mRecorderRunning = false;
         }
     }
 
@@ -160,21 +167,21 @@ public class MainActivity extends AppCompatActivity implements ImageView.OnClick
             case R.id.settings:
                 Intent intent=new Intent(this,SettingsActivity.class);
                 startActivity(intent);
-                break;
+                return true;
             case R.id.preview:
                 startActivity(new Intent(this,
                         com.abrenoch.wledgrabber.common.views.LayoutPreviewActivity.class));
-                break;
+                return true;
             case R.id.test_patterns:
                 startActivity(new Intent(this,
                         com.abrenoch.wledgrabber.common.views.TestPatternActivity.class));
-                break;
+                return true;
         }
         return super.onOptionsItemSelected(item);
     }
 
     private void checkForInstance() {
-        if (isServiceRunning()) {
+        if (StartupAccess.captureServiceRunning(this)) {
             Intent intent = new Intent(this, WledScreenService.class);
             intent.setAction(WledScreenService.GET_STATUS);
             startService(intent);
@@ -199,17 +206,6 @@ public class MainActivity extends AppCompatActivity implements ImageView.OnClick
         fadeView(rainbow, running, animated);
         fadeView(message, running, animated);
         buttonImage.setAlpha(running ? 1f : 0.25f);
-    }
-
-    private boolean isServiceRunning() {
-        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-        assert manager != null;
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (WledScreenService.class.getName().equals(service.service.getClassName())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void fadeView(View view, boolean visible, boolean animated) {

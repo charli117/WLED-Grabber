@@ -9,10 +9,14 @@ import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import androidx.annotation.Nullable;
 
+import com.abrenoch.wledgrabber.common.R;
 import com.abrenoch.wledgrabber.common.led.CompiledLayout;
+
+import java.util.List;
 
 /** Shared read-only preview of a CompiledLayout and its physical mapping. */
 public final class LedLayoutPreviewView extends View {
@@ -26,9 +30,14 @@ public final class LedLayoutPreviewView extends View {
     private final Path boundary = new Path();
 
     private CompiledLayout layout;
-    private PreviewModel model = PreviewModel.error("layout unavailable");
+    private PreviewModel model = PreviewModel.error(PreviewModel.DEFAULT_ERROR);
+    private double[] corners = model.corners();
     private OnIndexSelectedListener listener;
     private boolean showLabels = true;
+    private int touchSlop;
+    private float downX;
+    private float downY;
+    private boolean trackingTouch;
 
     public LedLayoutPreviewView(Context context) {
         super(context);
@@ -49,6 +58,8 @@ public final class LedLayoutPreviewView extends View {
         setFocusable(true);
         setFocusableInTouchMode(true);
         setClickable(true);
+        setContentDescription(getResources().getString(R.string.wled_layout_preview));
+        touchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeWidth(dp(1));
         text.setColor(Color.WHITE);
@@ -58,12 +69,14 @@ public final class LedLayoutPreviewView extends View {
     public void setLayout(CompiledLayout layout, int selectedPhysical) {
         this.layout = layout;
         this.model = PreviewModel.build(layout, selectedPhysical);
+        this.corners = model.corners();
         invalidate();
     }
 
     public void setError(String message) {
         this.layout = null;
         this.model = PreviewModel.error(message);
+        this.corners = model.corners();
         invalidate();
     }
 
@@ -85,7 +98,10 @@ public final class LedLayoutPreviewView extends View {
         super.onDraw(canvas);
         if (model.hasError()) {
             text.setTextSize(dp(16));
-            canvas.drawText(model.error(), getWidth() / 2f, getHeight() / 2f, text);
+            String message = PreviewModel.DEFAULT_ERROR.equals(model.error())
+                    ? getResources().getString(R.string.wled_preview_unavailable)
+                    : model.error();
+            canvas.drawText(message, getWidth() / 2f, getHeight() / 2f, text);
             return;
         }
         float pad = dp(8);
@@ -94,7 +110,7 @@ public final class LedLayoutPreviewView extends View {
         float left = pad;
         float top = pad;
 
-        double[] c = model.corners();
+        double[] c = corners;
         boundary.reset();
         boundary.moveTo(left + (float) c[0] * width, top + (float) c[1] * height);
         boundary.lineTo(left + (float) c[2] * width, top + (float) c[3] * height);
@@ -108,7 +124,11 @@ public final class LedLayoutPreviewView extends View {
         // Ambient labels stay sparse; the selected LED is always labelled. Large
         // rings (200+) otherwise collide at the four corner segments on a TV.
         int labelStride = Math.max(1, model.physicalCount() / 20);
-        for (PreviewModel.PreviewRect rect : model.rects()) {
+        // Index-based walk: rects() is an O(1)-get AbstractList view, and a
+        // for-each would allocate an iterator on every draw.
+        List<PreviewModel.PreviewRect> rects = model.rects();
+        for (int i = 0; i < rects.size(); i++) {
+            PreviewModel.PreviewRect rect = rects.get(i);
             float l = left + (float) rect.hmin() * width;
             float r = left + (float) rect.hmax() * width;
             float t = top + (float) rect.vmin() * height;
@@ -134,7 +154,7 @@ public final class LedLayoutPreviewView extends View {
                     && (rect.selected() || rect.physicalIndex() % labelStride == 0)) {
                 text.setColor(rect.selected() ? Color.YELLOW : Color.WHITE);
                 text.setTextSize(rect.selected() ? dp(16) : dp(10));
-                canvas.drawText(Integer.toString(rect.physicalIndex()),
+                canvas.drawText(rect.label(),
                         (l + r) / 2f, (t + b) / 2f + dp(3), text);
             }
         }
@@ -160,34 +180,57 @@ public final class LedLayoutPreviewView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() != MotionEvent.ACTION_UP || model.hasError()) {
+        if (model.hasError() || !isClickable()) {
             return super.onTouchEvent(event);
         }
-        float pad = dp(8);
-        float width = Math.max(1, getWidth() - 2 * pad);
-        float height = Math.max(1, getHeight() - 2 * pad);
-        double h = (event.getX() - pad) / width;
-        double v = (event.getY() - pad) / height;
-        PreviewModel.PreviewRect best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (PreviewModel.PreviewRect rect : model.rects()) {
-            if (rect.physicalIndex() < 0) {
-                continue;
-            }
-            double centerH = (rect.hmin() + rect.hmax()) / 2;
-            double centerV = (rect.vmin() + rect.vmax()) / 2;
-            double distance = (centerH - h) * (centerH - h) + (centerV - v) * (centerV - v);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = rect;
-            }
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downX = event.getX();
+                downY = event.getY();
+                trackingTouch = true;
+                return super.onTouchEvent(event);
+            case MotionEvent.ACTION_CANCEL:
+                trackingTouch = false;
+                return super.onTouchEvent(event);
+            case MotionEvent.ACTION_UP:
+                if (!trackingTouch) {
+                    return super.onTouchEvent(event);
+                }
+                trackingTouch = false;
+                float dx = event.getX() - downX;
+                float dy = event.getY() - downY;
+                // A scroll-release in a scrolling host moves beyond touch slop;
+                // only a genuine tap selects a LED.
+                if (dx * dx + dy * dy > touchSlop * touchSlop) {
+                    return true;
+                }
+                float pad = dp(8);
+                float width = Math.max(1, getWidth() - 2 * pad);
+                float height = Math.max(1, getHeight() - 2 * pad);
+                double h = (event.getX() - pad) / width;
+                double v = (event.getY() - pad) / height;
+                PreviewModel.PreviewRect best = null;
+                double bestDistance = Double.MAX_VALUE;
+                for (PreviewModel.PreviewRect rect : model.rects()) {
+                    if (rect.physicalIndex() < 0) {
+                        continue;
+                    }
+                    double centerH = (rect.hmin() + rect.hmax()) / 2;
+                    double centerV = (rect.vmin() + rect.vmax()) / 2;
+                    double distance = (centerH - h) * (centerH - h) + (centerV - v) * (centerV - v);
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        best = rect;
+                    }
+                }
+                if (best != null) {
+                    select(best.physicalIndex());
+                    performClick();
+                }
+                return true;
+            default:
+                return super.onTouchEvent(event);
         }
-        if (best != null) {
-            select(best.physicalIndex());
-            performClick();
-            return true;
-        }
-        return true;
     }
 
     @Override
@@ -200,9 +243,15 @@ public final class LedLayoutPreviewView extends View {
         if (layout == null) {
             return;
         }
+        int previous = model.selectedPhysical();
         model = model.select(physicalIndex);
+        corners = model.corners();
         if (listener != null) {
             listener.onIndexSelected(model.selectedPhysical());
+        }
+        if (model.selectedPhysical() != previous) {
+            announceForAccessibility(getResources().getString(R.string.wled_preview_selection,
+                    model.selectedPhysical(), model.selectedLogical()));
         }
         invalidate();
     }

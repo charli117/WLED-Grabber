@@ -27,6 +27,7 @@
   <!-- Network Scanner result -->
   <string name="scan_result_title">And the winner is…</string>
   <string name="scan_result_description">Found a WLED device. Review the detected LED count and channel before saving %s</string>
+  <string name="scan_result_readout">%1$s · LEDs=%2$d · channel=%3$s</string>
   <string name="scan_result_confirm_button_text">Love it!</string>
   <string name="scan_result_alternative_color_button_text">I hate purple</string>
   <!-- Connection settings -->
@@ -78,6 +79,7 @@
   <string name="wled_setup_protocol">Protocol (auto/dnrgb/ddp)</string>
   <string name="wled_setup_rgbw">Channel mode (unconfirmed/rgb/rgbw)</string>
   <string name="wled_setup_test">Test WLED connection</string>
+  <string name="wled_setup_test_result" tools:ignore="PluralsCandidate">%1$s LEDs=%2$d channel=%3$s</string>
   <string name="wled_setup_saved">Saved. New settings apply on next start.</string>
   <string name="wled_setup_invalid">Check the highlighted fields before saving.</string>
   <string name="wled_start_title">Confirm WLED addressing</string>
@@ -149,6 +151,22 @@
   <string name="field_quality_saturation">Saturation (100 neutral)</string>
   <string name="field_quality_smoothing">Temporal smoothing</string>
 
+  <!-- Validation error messages shared by mobile and TV (ConfigErrorText) -->
+  <string name="config_error_empty">Required</string>
+  <string name="config_error_number">Enter a number</string>
+  <string name="config_error_range">Out of range</string>
+  <string name="config_error_invalid">Invalid value</string>
+  <string name="config_error_cross">Does not fit the current layout</string>
+  <string name="config_error_schema">Unsupported configuration version</string>
+  <string name="config_error_missing">Configuration missing</string>
+  <string name="config_error_storage">Storage access failed</string>
+  <string name="config_error_capability">Device information missing</string>
+  <string name="config_error_stale">Device observation no longer matches</string>
+  <string name="config_error_identity">Device identity changed</string>
+  <string name="config_error_count">LED count does not match the device</string>
+  <string name="config_error_hardware">Unsupported hardware</string>
+  <string name="config_error_confirmation">Confirmation required</string>
+
   <!-- Settings chrome shared by mobile and TV -->
   <string name="settings_title">WLED Grabber settings</string>
   <string name="settings_save">Save</string>
@@ -191,4 +209,26 @@
   <string name="wled_probe_off">Probe stopped; device power-off is not confirmed.</string>
   <string name="wled_test_reopen">Test stopped. Reopen to start a new test.</string>
   <string name="wled_probe_busy">Stop capture before probing the strip.</string>
+
+  <!-- Test pattern host -->
+  <string name="wled_test_starting">Starting TEST…</string>
+  <string name="wled_test_configure_device">Configure a confirmed WLED device before TEST.</string>
+  <string name="wled_test_layout_invalid">Layout invalid: %1$s</string>
+  <string name="wled_test_output_busy">Another capture/test session owns the output.</string>
+  <string name="wled_test_udp_failed">UDP endpoint failed: %1$s</string>
+  <string name="wled_test_start_failed">TEST could not start.</string>
+  <string name="wled_test_running" tools:ignore="PluralsCandidate">physical=%1$d remaining=%2$dms</string>
+  <string name="wled_test_result_finished">TEST finished: release %1$s</string>
+  <string name="wled_test_result_cancelled">TEST cancelled: release %1$s</string>
+  <string name="wled_test_result_error">TEST error: release %1$s</string>
+  <string name="wled_test_release_confirmed">CONFIRMED</string>
+  <string name="wled_test_release_unconfirmed">UNCONFIRMED</string>
+
+  <!-- Layout preview host -->
+  <string name="wled_preview_invalid_config">invalid config</string>
+  <string name="wled_preview_config_invalid">configuration invalid</string>
+  <string name="wled_preview_no_config">no committed config</string>
+  <string name="wled_preview_layout_invalid">layout invalid</string>
+  <string name="wled_preview_selection">physical %1$d → logical %2$d</string>
+  <string name="wled_preview_unavailable">layout unavailable</string>
 </resources>

@@ -159,6 +159,18 @@ public class MobileSettingsFormTest {
                 assertTrue("recreated form must still show every field",
                         activity.findViewById(android.R.id.content) != null);
             });
+
+            scenario.onActivity(activity -> {
+                EditText first = findFirstEditText(activity.findViewById(android.R.id.content));
+                assertNotNull(first);
+                first.setText("192.0.2.99");
+            });
+
+            scenario.recreate();
+
+            scenario.onActivity(activity -> assertEquals(
+                    "unsaved edit must survive recreation",
+                    "192.0.2.99", firstEditTextValue(activity)));
         }
     }
 

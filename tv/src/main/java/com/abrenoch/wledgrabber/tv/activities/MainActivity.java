@@ -2,30 +2,24 @@ package com.abrenoch.wledgrabber.tv.activities;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
-import android.app.Activity;
-import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
-import android.media.projection.MediaProjectionManager;
-import android.os.Build;
 import android.os.Bundle;
-import androidx.annotation.RequiresApi;
 import androidx.core.app.ActivityOptionsCompat;
 import androidx.core.content.ContextCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.appcompat.app.AppCompatDelegate;
-import android.util.Log;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.abrenoch.wledgrabber.common.BootActivity;
 import com.abrenoch.wledgrabber.common.startup.AutomaticStart;
+import com.abrenoch.wledgrabber.common.startup.StartupAccess;
 import com.abrenoch.wledgrabber.common.startup.StartupSetupActivity;
 import com.abrenoch.wledgrabber.common.WledScreenService;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
@@ -41,17 +35,14 @@ import com.abrenoch.wledgrabber.tv.R;
 
 public class MainActivity extends LeanbackActivity implements ImageView.OnClickListener,
         ImageView.OnFocusChangeListener {
-    public static final int REQUEST_MEDIA_PROJECTION = 1;
     public static final int REQUEST_INITIAL_SETUP = 2;
     public static final String BROADCAST_ERROR = "SERVICE_ERROR";
     public static final String BROADCAST_TAG = "SERVICE_STATUS";
     public static final String BROADCAST_FILTER = "SERVICE_FILTER";
-    private static final String TAG = "DEBUG";
     private boolean mRecorderRunning = false;
     private SceneSelectionStore scenes;
     private long lastStatusSequence = -1, latestEpoch = -1, sceneApplied = -1;
     private final SceneSelectionStore.Listener selected = value -> runOnUiThread(this::updateSceneButton);
-    private static MediaProjectionManager mMediaProjectionManager;
 
     private BroadcastReceiver mMessageReceiver = new BroadcastReceiver() {
         @Override
@@ -177,8 +168,6 @@ public class MainActivity extends LeanbackActivity implements ImageView.OnClickL
         scenes.observe(selected);
         findViewById(R.id.startup_settings).setOnClickListener(view -> StartupSetupActivity.open(this, true));
         AppCompatDelegate.setCompatVectorFromResourcesEnabled(true);
-        mMediaProjectionManager = (MediaProjectionManager)
-                                        getSystemService(Context.MEDIA_PROJECTION_SERVICE);
 
         ImageView iv = findViewById(R.id.power_toggle);
         iv.setOnClickListener(this);
@@ -247,7 +236,6 @@ public class MainActivity extends LeanbackActivity implements ImageView.OnClickL
         }
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.M)
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -261,19 +249,6 @@ public class MainActivity extends LeanbackActivity implements ImageView.OnClickL
             }
 
             return;
-        }
-        if (requestCode == REQUEST_MEDIA_PROJECTION) {
-            if (resultCode != Activity.RESULT_OK) {
-                Toast.makeText(this, com.abrenoch.wledgrabber.common.R.string.toast_must_give_permission, Toast.LENGTH_SHORT).show();
-                if (mRecorderRunning) {
-                    stopScreenRecorder();
-                }
-                setImageViews(false, true);
-                return;
-            }
-            Log.i(TAG, "Starting screen capture");
-            startScreenRecorder(resultCode, (Intent) data.clone());
-            mRecorderRunning = true;
         }
     }
 
@@ -325,7 +300,7 @@ public class MainActivity extends LeanbackActivity implements ImageView.OnClickL
     }
 
     private void checkForInstance() {
-        if (isServiceRunning()) {
+        if (StartupAccess.captureServiceRunning(this)) {
             Intent intent = new Intent(this, WledScreenService.class);
             intent.setAction(WledScreenService.GET_STATUS);
             startService(intent);
@@ -361,27 +336,12 @@ public class MainActivity extends LeanbackActivity implements ImageView.OnClickL
         }
     }
 
-    public void startScreenRecorder(int resultCode, Intent data) {
-        BootActivity.startScreenRecorder(this, resultCode, data);
-    }
-
     public void stopScreenRecorder() {
         if (mRecorderRunning) {
             Intent intent = new Intent(this, WledScreenService.class);
             intent.setAction(WledScreenService.ACTION_EXIT);
             startService(intent);
         }
-    }
-
-    private boolean isServiceRunning() {
-        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-        assert manager != null;
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (WledScreenService.class.getName().equals(service.service.getClassName())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void fadeView(View view, boolean visible){

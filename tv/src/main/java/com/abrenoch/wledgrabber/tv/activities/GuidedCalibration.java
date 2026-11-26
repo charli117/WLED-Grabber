@@ -30,6 +30,9 @@ import com.abrenoch.wledgrabber.common.util.SettingsDraftController;
 import com.abrenoch.wledgrabber.common.util.ValidationResult;
 import com.abrenoch.wledgrabber.tv.R;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 /** A single, non-restorable calibration attempt. Only the explicit final action can write. */
 final class GuidedCalibration implements LayoutProbeSender.GuidedListener {
     private static final long IDLE_MS = 60_000;
@@ -40,6 +43,7 @@ final class GuidedCalibration implements LayoutProbeSender.GuidedListener {
     private final LayoutProbeSender sender = LayoutProbeSender.get();
     private final LayoutProbeSender.GuidedToken token = new LayoutProbeSender.GuidedToken();
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService readiness = Executors.newSingleThreadExecutor(r -> new Thread(r, "calibration-readiness"));
     private final Runnable idle = this::close;
     private final Runnable stale = () -> abort(R.string.cal_not_ready);
     private final ConfigSnapshot base;
@@ -75,7 +79,7 @@ final class GuidedCalibration implements LayoutProbeSender.GuidedListener {
 
     private void checkDevice() {
         if (closed || progress.readyToSave()) return;
-        new Thread(() -> {
+        readiness.execute(() -> {
             boolean ready = false;
             try (WledHttpClient client = new WledHttpClient()) {
                 ProbeResult probe = client.probe(base.device().host(), base.device().httpPort());
@@ -94,7 +98,7 @@ final class GuidedCalibration implements LayoutProbeSender.GuidedListener {
                 main.postDelayed(this::checkDevice, WledSession.HEALTH_INTERVAL_MS);
                 if (first) seek();
             });
-        }, "calibration-readiness").start();
+        });
     }
 
     private void seek() {
@@ -221,6 +225,7 @@ final class GuidedCalibration implements LayoutProbeSender.GuidedListener {
     void close() {
         if (closed) return;
         closed = true; main.removeCallbacksAndMessages(null); sender.stop(token);
+        readiness.shutdown();
         if (dialog != null) dialog.dismiss();
         finished.run();
     }

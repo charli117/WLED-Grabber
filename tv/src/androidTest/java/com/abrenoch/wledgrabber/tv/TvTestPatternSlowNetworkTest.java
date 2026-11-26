@@ -6,6 +6,7 @@ import android.content.Intent;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.abrenoch.wledgrabber.common.WledGrabberApp;
 import com.abrenoch.wledgrabber.common.led.ConfigFields;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
 import com.abrenoch.wledgrabber.common.util.ConfigValidator;
@@ -32,6 +33,9 @@ public class TvTestPatternSlowNetworkTest {
     public void setUp() {
         context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         WledTestSupport.clearConfig(context);
+        // The terminal-status contract below matches EN tokens; pin the app
+        // locale so it also holds on zh devices (LocaleHelper.wrap reads it).
+        WledGrabberApp.setLanguage(context, WledGrabberApp.LANGUAGE_EN);
         // TEST-NET-1 (RFC 5737): guaranteed not routable on a real LAN.
         ConfigRepository repository = new ConfigRepository(
                 new PreferencesConfigStorage(new Preferences(context)), new ConfigValidator());

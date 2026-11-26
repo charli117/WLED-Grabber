@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+  <string name="settings">设置</string>
+  <string name="quick_tile_label">切换 WLED Grabber</string>
+  <string name="quick_tile_toast_setup_required">使用快速设置磁贴前，请先完成 WLED Grabber 的设置。</string>
+</resources>
