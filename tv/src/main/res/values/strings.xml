@@ -55,6 +55,12 @@
   <string name="layout_editor_advanced_guidance">RGBW white mode, average color, capture size and quality. Changes apply on next start.</string>
   <string name="layout_editor_advanced_entry">Advanced options</string>
   <string name="layout_editor_advanced_entry_desc">RGBW white mode, average color, capture size, quality</string>
+  <string name="tv_performance_title">Performance</string>
+  <string name="tv_performance_entry_desc">CPU and memory usage over the last 24 hours</string>
+  <string name="tv_performance_memory_title">Memory · last 24 hours</string>
+  <string name="tv_performance_cpu_title">CPU · last 24 hours</string>
+  <string name="tv_performance_realtime">CPU %1$s · Memory %2$s</string>
+  <string name="tv_performance_no_data">No history yet</string>
   <string name="tv_about_title">About</string>
   <string name="tv_about_summary">WLED Grabber samples colors along the edges of your TV screen and sends them directly to a WLED controller on your network, so your LED strip follows the picture.</string>
   <string name="tv_about_details">%1$s\n\nAuthor: %2$s\nVersion: %3$s (%4$d)</string>

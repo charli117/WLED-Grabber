@@ -7,6 +7,7 @@
 ## 阅读导航
 
 - TV 扩展（已接线；硬件验收待补）：[Android TV 遥控器引导校准与观影场景技术方案](tv-guided-calibration-and-scenes.md)。
+- 性能监控（TV 设置 hub「性能」页）：[性能监控技术方案](performance-monitor.md)。
 
 - [1. 目标与范围](#scope) · [2. 模块边界与数据流](#architecture) · [3. 配置契约](#config)
 - [4. 布局与映射](#layout) · [5. 采样与颜色](#sampling) · [6. 并发与生命周期](#lifecycle)
@@ -359,6 +360,8 @@ HDR/Dolby Vision：MediaProjection 虚拟显示只接受 SDR，HDR 片源会被 
 2. 一个 capture HandlerThread：Image acquire/采样/close、display resize 与计划 generation 切换。
 3. 一个 sender 线程 + 有界控制面 executor：sender 是唯一 UDP 写者；HTTP 请求串行化设备状态变更，扫描最多 4 并发且与发送分离。不引入每帧 Thread 或每帧 Future。
 
+性能监控是独立低频通道：单条后台 HandlerThread 每 60 秒采样进程 CPU/内存、每 5 分钟落盘（见[性能监控技术方案](performance-monitor.md)），不与上述执行域共享线程，不进帧路径。
+
 `FrameLease` 携带 sessionEpoch、layoutGeneration、timestamp、channels、count。生产者只写借到的空闲帧；`offer(lease)` **无论接受还是丢弃均接管所有权**。sender 发送完成、pending 被替换或 epoch 失效时恰好归还一次。writer 由运行转为空闲时须在同一锁内重新检查 pending；不能让并发 offer 留在“已接受但无 writer”状态。池大小 3：producer、pending、inFlight 各≤1；无空闲帧则放弃当前采样，绝不等待网络。inFlight 绝不被覆盖；pending 总是 latest-wins。
 
 同一物理输出只有 CAPTURE 或 TEST 一个模式。测试开始需采集已停；测试由前台预览 Activity 持有会话租约，不索取屏幕授权，也不启动 mediaProjection 类型 FGS；页面退后台或退出即停止。WledSession 在进程内仲裁 CAPTURE/TEST 所有权，两种宿主只可借用同一输出所有者，不能各建独立 sender。结束统一 release，返回页面不会偷偷恢复已终止的采集授权。测试图案占用同样的 epoch、帧池、编码器及 writer。
@@ -543,7 +546,7 @@ NSD 浏览 `_wled._tcp.`，解析的 port 是 HTTP 端口，不是 UDP；缓存 
 | Preview | 共用预览、274 预设、288 参考向量、三种图案、逐边/输入位置点亮校验 | 两端各有独立 LayoutPreviewActivity；TV 编辑器内联实时预览 |
 | Capturing / General | 帧率、自启动设置、权限/状态 | 录屏授权/通知/Tile/系统 insets 按平台适配 |
 
-手机：空配置点击电源先进入 WLED 设置表单；配置就绪后与 TV/Tile/通知入口一样进入共享 `StartCaptureActivity`，逐项确认并即时探测通过后才请求系统授权。TV：首次/未完成配置时进入 Connection（LED 寻址）→ 保存后若布局未就绪进入 Layout（实时编辑器）→ Layout 保存返回 Connection → Connection 保存进入共享 `StartCaptureActivity`；已配置后 Connection 作为设置 hub，隐藏寻址字段，只保留 Layout、Advanced 与“编辑 WLED 连接”入口，保存直接进入 `StartCaptureActivity`。**WLED 寻址只在首次配置出现**：`StartConfirmationStore` 已有该设备确认时，采集入口传 `EXTRA_AUTO_START`，`StartCaptureActivity` 使用透明、无 starting-window 预览的主题并隐藏确认项，自动完成一次探测后直接请求录屏授权，避免电源按下到授权之间的白色闪屏；没有存储确认的首次启动仍显示一次深色确认项。已保存 host 与物理灯数但布局/通道未完成时，打开 App 只进入主界面并提示补全布局，不再次进入寻址向导。编辑连接页保存后返回 hub，不再次自动进入 Layout。保留主界面与非后端相关交互；设置保存失败不启动、不假显示已保存。同一字段只在上述唯一页面出现：物理数量只在布局编辑器，RGBW white mode/平均色/采集长边/画质只在高级选项，连接步骤不再重复。
+手机：空配置点击电源先进入 WLED 设置表单；配置就绪后与 TV/Tile/通知入口一样进入共享 `StartCaptureActivity`，逐项确认并即时探测通过后才请求系统授权。TV：首次/未完成配置时进入 Connection（LED 寻址）→ 保存后若布局未就绪进入 Layout（实时编辑器）→ Layout 保存返回 Connection → Connection 保存进入共享 `StartCaptureActivity`；已配置后 Connection 作为设置 hub，隐藏寻址字段，只保留 Layout、Advanced 与“编辑 WLED 连接”入口，保存直接进入 `StartCaptureActivity`。hub 另在按钮区上方提供「性能」与「关于」入口（连接编辑页不重复）：性能页展示最近 24 小时本进程 CPU/内存曲线与实时值，监控由 TV 进程启动、随进程存活采样（见[性能监控技术方案](performance-monitor.md)）。**WLED 寻址只在首次配置出现**：`StartConfirmationStore` 已有该设备确认时，采集入口传 `EXTRA_AUTO_START`，`StartCaptureActivity` 使用透明、无 starting-window 预览的主题并隐藏确认项，自动完成一次探测后直接请求录屏授权，避免电源按下到授权之间的白色闪屏；没有存储确认的首次启动仍显示一次深色确认项。已保存 host 与物理灯数但布局/通道未完成时，打开 App 只进入主界面并提示补全布局，不再次进入寻址向导。编辑连接页保存后返回 hub，不再次自动进入 Layout。保留主界面与非后端相关交互；设置保存失败不启动、不假显示已保存。同一字段只在上述唯一页面出现：物理数量只在布局编辑器，RGBW white mode/平均色/采集长边/画质只在高级选项，连接步骤不再重复。
 
 复用 `SettingsStepBaseFragment` 的 `unSignedNumberAction`、`radioListAction` 与两端各自的输入控件，`assertIntValue` 等校验统一委托 ConfigValidator，不复制规则；TV 实时布局编辑器通过共享 `ConfigValidator.validateLayout`/`SettingsDraftController` 完成草稿校验与原子保存。扫描 `saveResult()` 保存确认的 WLED 端点。RGB 模式隐藏 White Mode；unconfirmed 模式提示确认硬件而不自动假定 RGB。修改草稿即时刷新预览，**不热更新正在发送的快照**；运行中保存显式提示“下次启动生效”。错误、单位、默认值和资源均共享。TV 大字体及遥控器焦点可达性是验收要求，仍需真机复核。
 

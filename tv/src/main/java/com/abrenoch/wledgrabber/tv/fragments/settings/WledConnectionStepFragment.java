@@ -22,6 +22,7 @@ import com.abrenoch.wledgrabber.common.util.ValidationResult;
 import com.abrenoch.wledgrabber.tv.activities.LayoutEditorActivity;
 import com.abrenoch.wledgrabber.tv.activities.LayoutSettingsActivity;
 import com.abrenoch.wledgrabber.tv.activities.ManualSetupActivity;
+import com.abrenoch.wledgrabber.tv.activities.PerformanceActivity;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,6 +46,7 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
     private static final long ACTION_ADVANCED = 1011L;
     private static final long ACTION_EDIT_CONNECTION = 1012L;
     private static final long ACTION_ABOUT = 1013L;
+    private static final long ACTION_PERFORMANCE = 1014L;
     /** Public for the merge regression test in the TV test module. */
     public static final int REQUEST_LAYOUT = 4201;
     public static final int REQUEST_ADVANCED = 4202;
@@ -144,6 +146,11 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
         }
         if (!editMode) {
             actions.add(new GuidedAction.Builder(requireContext())
+                    .id(ACTION_PERFORMANCE)
+                    .title(com.abrenoch.wledgrabber.tv.R.string.tv_performance_title)
+                    .description(com.abrenoch.wledgrabber.tv.R.string.tv_performance_entry_desc)
+                    .build());
+            actions.add(new GuidedAction.Builder(requireContext())
                     .id(ACTION_ABOUT)
                     .title(com.abrenoch.wledgrabber.tv.R.string.tv_about_title)
                     .build());
@@ -171,6 +178,10 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
         if (action.getId() == ACTION_ADVANCED) {
             startActivityForResult(new android.content.Intent(
                     requireContext(), LayoutSettingsActivity.class), REQUEST_ADVANCED);
+            return;
+        }
+        if (action.getId() == ACTION_PERFORMANCE) {
+            startActivity(new android.content.Intent(requireContext(), PerformanceActivity.class));
             return;
         }
         if (action.getId() == ACTION_ABOUT) {

@@ -6,6 +6,7 @@ import android.content.IntentFilter;
 import androidx.core.content.ContextCompat;
 
 import com.abrenoch.wledgrabber.common.WledGrabberApp;
+import com.abrenoch.wledgrabber.common.performance.PerformanceMonitor;
 import com.abrenoch.wledgrabber.common.startup.ScreenOnAutoStartReceiver;
 
 /**
@@ -23,5 +24,8 @@ public class TvWledGrabberApp extends WledGrabberApp {
         super.onCreate();
         ContextCompat.registerReceiver(this, screenOnAutoStart,
                 new IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED);
+        // Process-lifetime sampling so the performance history also covers
+        // periods when only the capture service is alive.
+        PerformanceMonitor.get(this).start();
     }
 }

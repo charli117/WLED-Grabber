@@ -55,6 +55,9 @@
         <activity
             android:name=".activities.LayoutEditorActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.PerformanceActivity"
+            android:exported="false" />
 
     </application>
 
