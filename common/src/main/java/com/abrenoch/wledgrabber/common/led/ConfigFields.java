@@ -45,6 +45,10 @@ public final class ConfigFields {
     public static final String QUALITY_SATURATION = "pref_key_quality_saturation";
     public static final String QUALITY_SMOOTHING = "pref_key_quality_smoothing";
 
+    /** Optional LAN PS5 Remote Play capture source; prioritized automatically when ready. */
+    public static final String PS5_ENABLED = "pref_key_ps5_enabled";
+    public static final String PS5_HOST = "pref_key_ps5_host";
+
     /** Repository-only error field for storage failures. */
     public static final String STORAGE = "config_storage";
 
@@ -99,7 +103,9 @@ public final class ConfigFields {
             QUALITY_CROP_BLACK_BARS,
             QUALITY_LINEAR_AVERAGE,
             QUALITY_SATURATION,
-            QUALITY_SMOOTHING
+            QUALITY_SMOOTHING,
+            PS5_ENABLED,
+            PS5_HOST
     };
 
     private ConfigFields() {

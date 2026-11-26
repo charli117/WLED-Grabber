@@ -100,6 +100,8 @@ public final class ConfigDraft {
                 Integer.toString(capture.quality().saturationPercent()));
         draft.set(ConfigFields.QUALITY_SMOOTHING,
                 Integer.toString(capture.quality().temporalSmoothingPercent()));
+        draft.set(ConfigFields.PS5_ENABLED, Boolean.toString(capture.ps5Enabled()));
+        draft.set(ConfigFields.PS5_HOST, capture.ps5Host());
         return draft;
     }
 }

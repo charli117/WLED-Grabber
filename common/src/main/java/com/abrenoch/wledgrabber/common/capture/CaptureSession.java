@@ -109,6 +109,21 @@ public final class CaptureSession {
         return true;
     }
 
+    /** Transitions a foregrounded STARTING session directly to CAPTURING for a LAN source (PS5). */
+    public synchronized boolean activateExternalSource(boolean success) {
+        if (state != State.STARTING || !foregrounded || displayCreated) {
+            return false;
+        }
+        if (!success) {
+            state = State.IDLE;
+            return false;
+        }
+        displayCreated = true;
+        displayCreations++;
+        state = State.CAPTURING;
+        return true;
+    }
+
     public synchronized boolean onProjectionRevoked() {
         if (state != State.CAPTURING && state != State.STARTING) {
             return false;

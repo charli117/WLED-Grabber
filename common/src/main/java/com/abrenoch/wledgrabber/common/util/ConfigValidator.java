@@ -3,6 +3,7 @@ package com.abrenoch.wledgrabber.common.util;
 import com.abrenoch.wledgrabber.common.led.CaptureConfig;
 import com.abrenoch.wledgrabber.common.led.ConfigFields;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
+import com.abrenoch.wledgrabber.common.network.LanEndpointValidator;
 import com.abrenoch.wledgrabber.common.network.wled.DeviceEndpoint;
 import com.abrenoch.wledgrabber.common.led.GapMode;
 import com.abrenoch.wledgrabber.common.led.LayoutDraft;
@@ -59,6 +60,16 @@ public final class ConfigValidator {
         Boolean qualityLinear = boolValue(draft, ConfigFields.QUALITY_LINEAR_AVERAGE, errors);
         Integer qualitySaturation = intValue(draft, ConfigFields.QUALITY_SATURATION, 0, 200, errors);
         Integer qualitySmoothing = intValue(draft, ConfigFields.QUALITY_SMOOTHING, 0, 100, errors);
+        Boolean ps5Enabled = optionalBoolValue(draft, ConfigFields.PS5_ENABLED, false, errors);
+        String rawPs5Host = draft.get(ConfigFields.PS5_HOST);
+        String ps5Host = rawPs5Host == null ? "" : rawPs5Host.trim();
+        if (Boolean.TRUE.equals(ps5Enabled) && ps5Host.isEmpty()) {
+            errors.add(new FieldError(ConfigFields.PS5_HOST,
+                    FieldError.Code.EMPTY, "PS5 host is required when PS5 source is enabled"));
+        } else if (!ps5Host.isEmpty() && !LanEndpointValidator.isValidHostInput(ps5Host)) {
+            errors.add(new FieldError(ConfigFields.PS5_HOST,
+                    FieldError.Code.INVALID_VALUE, rawPs5Host));
+        }
 
         if (rgbwMode == RgbwMode.RGBW && protocol == Protocol.DNRGB) {
             errors.add(new FieldError(ConfigFields.WLED_PROTOCOL,
@@ -88,7 +99,8 @@ public final class ConfigValidator {
                 layoutFields.cornerBrH, layoutFields.cornerBrV,
                 layoutFields.cornerBlH, layoutFields.cornerBlV);
         CaptureConfig capture = new CaptureConfig(maxDimension, frameRate, useAverageColor, boot,
-                new QualitySettings(qualityCrop, qualityLinear, qualitySaturation, qualitySmoothing));
+                new QualitySettings(qualityCrop, qualityLinear, qualitySaturation, qualitySmoothing),
+                ps5Enabled, ps5Host);
         return ValidationResult.ok(new ConfigSnapshot(ConfigSnapshot.CURRENT_SCHEMA_VERSION, 0,
                 device, layout, capture));
     }
@@ -204,6 +216,15 @@ public final class ConfigValidator {
         }
         errors.add(new FieldError(field, FieldError.Code.INVALID_VALUE, raw));
         return null;
+    }
+
+    private static Boolean optionalBoolValue(ConfigDraft draft, String field,
+                                             boolean defaultValue, List<FieldError> errors) {
+        String raw = draft.get(field);
+        if (raw == null || raw.trim().isEmpty()) {
+            return defaultValue;
+        }
+        return boolValue(draft, field, errors);
     }
 
     private static <E extends Enum<E>> E enumValue(ConfigDraft draft, String field,

@@ -159,6 +159,8 @@ TV 场景是独立偏好，不是主配置热写。`SceneSelectionStore` 只在�
 | `pref_key_framerate` | int，1..60 | 默认 30，可选 10/15/24/30/60；首套验收显式选择 60 |
 | `pref_key_use_avg_color` | bool | false；整域平均仍执行 Gap/尾黑 |
 | `pref_key_boot` | bool | true（仅新安装，已保存偏好不改写）；受控自启动 |
+| `pref_key_ps5_enabled` | bool | false；开启且已配对时，局域网 PS5 在线就绪即优先自动激活为采集源 |
+| `pref_key_ps5_host` | string，LAN host 或 IP | 空；开启 `pref_key_ps5_enabled` 时必填且受 `LanEndpointValidator` 私网边界约束；配对凭据独立存于 `Ps5PairingStore` |
 
 `schemaVersion/revision`、`DeviceEndpoint`（host、已验证地址、网络身份、分离端口）、`WledDevice`（MAC/版本/观察 count/能力/observedAt）与用户确认结果由配置层统一定义持久化/内存边界。能力观察不是偏好默认值；`ProbeResult(device, capabilities, observedAt, error)` 一次解析复用。`unconfirmed/0` 只用于草稿，不得流入 ValidatedConfig。高层策略和证据不能压成一个“connected”布尔值。
 

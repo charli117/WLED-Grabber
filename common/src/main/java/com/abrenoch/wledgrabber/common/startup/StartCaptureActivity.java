@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.abrenoch.wledgrabber.common.BootActivity;
 import com.abrenoch.wledgrabber.common.R;
+import com.abrenoch.wledgrabber.common.capture.CaptureSourceCoordinator;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
 import com.abrenoch.wledgrabber.common.led.RgbwMode;
 import com.abrenoch.wledgrabber.common.network.wled.DeviceReadiness;
@@ -248,6 +249,9 @@ public class StartCaptureActivity extends AppCompatActivity {
             }
             final ReadyDevice verified = ready;
             final String reason = failure;
+            final boolean startPs5Directly = verified != null
+                    && Ps5StartupProbe.preferredSource(this, pending.capture())
+                    == CaptureSourceCoordinator.Source.PS5;
             runOnUiThread(() -> {
                 verifying = false;
                 if (isFinishing() || isDestroyed()) {
@@ -265,6 +269,11 @@ public class StartCaptureActivity extends AppCompatActivity {
                 store.save(new StartConfirmation(observed.deviceId(), rgbw && manualWhiteChecked,
                         true, true, true, true, true, true, true));
                 status.setText(R.string.wled_start_ready);
+                if (startPs5Directly) {
+                    BootActivity.startPs5Recorder(this, observed);
+                    finish();
+                    return;
+                }
                 requestConsent();
             });
         });

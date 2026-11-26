@@ -114,4 +114,10 @@
     <integer name="pref_default_quality_saturation" translatable="false">100</integer>
     <string name="pref_key_quality_smoothing" translatable="false">pref_key_quality_smoothing</string>
     <integer name="pref_default_quality_smoothing" translatable="false">0</integer>
+
+    <!-- LAN PS5 Remote Play capture source (prioritized when available) -->
+    <string name="pref_key_ps5_enabled" translatable="false">pref_key_ps5_enabled</string>
+    <bool name="pref_default_ps5_enabled" translatable="false">false</bool>
+    <string name="pref_key_ps5_host" translatable="false">pref_key_ps5_host</string>
+    <string name="pref_default_ps5_host" translatable="false"></string>
 </resources>

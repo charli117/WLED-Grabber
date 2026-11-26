@@ -150,6 +150,26 @@
   <string name="field_quality_linear">Linear averaging</string>
   <string name="field_quality_saturation">Saturation (100 neutral)</string>
   <string name="field_quality_smoothing">Temporal smoothing</string>
+  <string name="field_ps5_enabled">Prioritize LAN PS5 source</string>
+  <string name="field_ps5_host">PS5 LAN host or IP</string>
+  <string name="ps5_setup_entry">LAN PS5 capture source</string>
+  <string name="ps5_setup_entry_desc">Auto-discover, pair secondary PSN account &amp; auto-activate when PS5 is awake</string>
+  <string name="ps5_setup_guidance">When enabled and paired, WLED Grabber automatically prioritizes your LAN PS5 whenever it is awake, solving external HDMI SIDEBAND capture in pure software. Pair a secondary PSN account on PS5 so your main DualSense controller stays connected directly to PS5.</string>
+  <string name="ps5_setup_status_title">Pairing &amp; online status</string>
+  <string name="ps5_setup_status_paired">Paired: %1$s (%2$s) · %3$s</string>
+  <string name="ps5_setup_status_unpaired">Not paired · %1$s</string>
+  <string name="ps5_setup_discover">Auto-discover LAN PS5</string>
+  <string name="ps5_setup_discovering">Searching LAN for PS5 on UDP 9302…</string>
+  <string name="ps5_setup_discovered">Found %1$s at %2$s (%3$s)</string>
+  <string name="ps5_setup_discover_none">No PS5 responded on LAN. Check power/network or enter IP manually.</string>
+  <string name="ps5_setup_account_id">PSN Account ID (Base64 / 16-hex / uint64)</string>
+  <string name="ps5_setup_pin">8-digit Remote Play PIN</string>
+  <string name="ps5_setup_pair_action">Pair with PS5 now</string>
+  <string name="ps5_setup_pairing">Pairing with PS5 at %1$s…</string>
+  <string name="ps5_setup_pair_success">Paired with %1$s (%2$s) and enabled priority source!</string>
+  <string name="ps5_setup_pair_failed">Pairing failed: %1$s</string>
+  <string name="ps5_setup_unpair_action">Clear saved PS5 pairing</string>
+  <string name="ps5_setup_unpaired_toast">Cleared saved PS5 pairing.</string>
 
   <!-- Validation error messages shared by mobile and TV (ConfigErrorText) -->
   <string name="config_error_empty">Required</string>

@@ -1,5 +1,7 @@
 package com.abrenoch.wledgrabber.common.network.wled;
 
+import com.abrenoch.wledgrabber.common.network.LanEndpointValidator;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -313,35 +315,11 @@ public final class WledHttpClient implements WledControlClient, AutoCloseable {
     }
 
     private boolean isLanAddress(InetAddress address) {
-        if (address.isLoopbackAddress()) {
-            return allowLoopback;
-        }
-        if (address.isAnyLocalAddress() || address.isMulticastAddress()) {
-            return false;
-        }
-        byte[] bytes = address.getAddress();
-        if (bytes.length == 4) {
-            return address.isSiteLocalAddress() || address.isLinkLocalAddress();
-        }
-        if (bytes.length == 16) {
-            if (address.isLinkLocalAddress() || address.isSiteLocalAddress()) {
-                return true;
-            }
-            return (bytes[0] & 0xfe) == 0xfc;
-        }
-        return false;
+        return LanEndpointValidator.isLanAddress(address, allowLoopback);
     }
 
     private static boolean isValidHostInput(String host) {
-        if (host == null || host.isEmpty() || !host.equals(host.trim())) {
-            return false;
-        }
-        for (char c : host.toCharArray()) {
-            if (c == '/' || c == '@' || c == '?' || c == '#' || Character.isWhitespace(c)) {
-                return false;
-            }
-        }
-        return true;
+        return LanEndpointValidator.isValidHostInput(host);
     }
 
     private static boolean containsIgnoreCase(String value, String token) {

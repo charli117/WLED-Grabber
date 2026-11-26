@@ -16,11 +16,19 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.abrenoch.wledgrabber.common.WledGrabberApp;
 import com.abrenoch.wledgrabber.common.led.ConfigFields;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
+import com.abrenoch.wledgrabber.common.network.LanEndpointValidator;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5DiscoveredConsole;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5DiscoveryClient;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingClient;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingRecord;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingStore;
+import com.abrenoch.wledgrabber.common.network.ps5.PsnAccountId;
 import com.abrenoch.wledgrabber.common.util.ConfigErrorText;
 import com.abrenoch.wledgrabber.common.util.ConfigFieldLabels;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
@@ -52,6 +60,12 @@ public class SettingsActivity extends AppCompatActivity {
     private static final String STATE_DRAFT = "draft_values";
 
     private final Map<String, View> inputs = new LinkedHashMap<>();
+    private final java.util.concurrent.ExecutorService ps5Executor =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "mobile-ps5-setup");
+                t.setDaemon(true);
+                return t;
+            });
     private SettingsDraftController controller;
     private TextView errorView;
 
@@ -147,6 +161,8 @@ public class SettingsActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             inputs.put(field, input);
         }
+
+        addPs5Actions(root);
 
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
@@ -266,7 +282,8 @@ public class SettingsActivity extends AppCompatActivity {
                 || ConfigFields.USE_AVG_COLOR.equals(field)
                 || ConfigFields.BOOT.equals(field)
                 || ConfigFields.QUALITY_CROP_BLACK_BARS.equals(field)
-                || ConfigFields.QUALITY_LINEAR_AVERAGE.equals(field);
+                || ConfigFields.QUALITY_LINEAR_AVERAGE.equals(field)
+                || ConfigFields.PS5_ENABLED.equals(field);
     }
 
     /** Free-text/enum fields per ConfigValidator; every other non-boolean field is an integer. */
@@ -275,11 +292,140 @@ public class SettingsActivity extends AppCompatActivity {
                 || ConfigFields.WLED_PROTOCOL.equals(field)
                 || ConfigFields.WLED_RGBW_MODE.equals(field)
                 || ConfigFields.WLED_RGBW_WHITE_MODE.equals(field)
-                || ConfigFields.LED_GAP_MODE.equals(field);
+                || ConfigFields.LED_GAP_MODE.equals(field)
+                || ConfigFields.PS5_HOST.equals(field);
     }
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void addPs5Actions(ViewGroup root) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Button discover = new Button(this);
+        discover.setText(com.abrenoch.wledgrabber.common.R.string.ps5_setup_discover);
+        discover.setOnClickListener(v -> discoverPs5OnMobile());
+        Button pair = new Button(this);
+        pair.setText(com.abrenoch.wledgrabber.common.R.string.ps5_setup_pair_action);
+        pair.setOnClickListener(v -> showPairPs5Dialog());
+        row.addView(discover, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(pair, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        root.addView(row);
+    }
+
+    private void discoverPs5OnMobile() {
+        Toast.makeText(this, com.abrenoch.wledgrabber.common.R.string.ps5_setup_discovering,
+                Toast.LENGTH_SHORT).show();
+        ps5Executor.execute(() -> {
+            List<Ps5DiscoveredConsole> list = new Ps5DiscoveryClient().discoverLan();
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (list.isEmpty()) {
+                    Toast.makeText(this,
+                            com.abrenoch.wledgrabber.common.R.string.ps5_setup_discover_none,
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                Ps5DiscoveredConsole first = list.get(0);
+                View hostView = inputs.get(ConfigFields.PS5_HOST);
+                if (hostView instanceof EditText) {
+                    ((EditText) hostView).setText(first.host());
+                }
+                Toast.makeText(this, getString(
+                        com.abrenoch.wledgrabber.common.R.string.ps5_setup_discovered,
+                        first.hostName().isEmpty() ? "PS5" : first.hostName(),
+                        first.host(), first.status().name()), Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    private void showPairPs5Dialog() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        layout.setPadding(pad, pad, pad, pad);
+
+        EditText accountInput = new EditText(this);
+        accountInput.setSingleLine(true);
+        accountInput.setHint(com.abrenoch.wledgrabber.common.R.string.ps5_setup_account_id);
+        layout.addView(accountInput);
+
+        EditText pinInput = new EditText(this);
+        pinInput.setSingleLine(true);
+        pinInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        pinInput.setHint(com.abrenoch.wledgrabber.common.R.string.ps5_setup_pin);
+        layout.addView(pinInput);
+
+        new AlertDialog.Builder(this)
+                .setTitle(com.abrenoch.wledgrabber.common.R.string.ps5_setup_pair_action)
+                .setView(layout)
+                .setPositiveButton(android.R.string.ok, (d, w) -> pairPs5FromDialog(
+                        accountInput.getText().toString().trim(),
+                        pinInput.getText().toString().trim()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void pairPs5FromDialog(String rawAccount, String pin) {
+        View hostView = inputs.get(ConfigFields.PS5_HOST);
+        String host = hostView instanceof EditText
+                ? ((EditText) hostView).getText().toString().trim() : "";
+        if (!LanEndpointValidator.isValidHostInput(host)) {
+            Toast.makeText(this, getString(
+                    com.abrenoch.wledgrabber.common.R.string.ps5_setup_pair_failed,
+                    getString(com.abrenoch.wledgrabber.common.R.string.config_error_invalid)),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        final PsnAccountId accountId = PsnAccountId.parse(rawAccount);
+        final int parsedPin = Ps5PairingClient.parsePin(pin);
+        if (accountId == null || parsedPin < 0) {
+            Toast.makeText(this, getString(
+                    com.abrenoch.wledgrabber.common.R.string.ps5_setup_pair_failed,
+                    getString(com.abrenoch.wledgrabber.common.R.string.config_error_invalid)),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(this, getString(
+                com.abrenoch.wledgrabber.common.R.string.ps5_setup_pairing, host),
+                Toast.LENGTH_SHORT).show();
+        ps5Executor.execute(() -> {
+            Ps5DiscoveredConsole probe = new Ps5DiscoveryClient().probe(host);
+            Ps5PairingClient.Result result = new Ps5PairingClient()
+                    .pair(host, probe.hostId(), accountId, parsedPin);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (!result.isSuccess()) {
+                    Toast.makeText(this, getString(
+                            com.abrenoch.wledgrabber.common.R.string.ps5_setup_pair_failed,
+                            result.errorDetail()), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Ps5PairingRecord record = result.record();
+                Ps5PairingStore.fromContext(this).save(record);
+                View enabledView = inputs.get(ConfigFields.PS5_ENABLED);
+                if (enabledView instanceof CheckBox) {
+                    ((CheckBox) enabledView).setChecked(true);
+                }
+                Toast.makeText(this, getString(
+                        com.abrenoch.wledgrabber.common.R.string.ps5_setup_pair_success,
+                        record.hostName().isEmpty() ? "PS5" : record.hostName(),
+                        record.host()), Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        ps5Executor.shutdownNow();
+        super.onDestroy();
     }
 
     @Override

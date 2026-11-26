@@ -29,11 +29,13 @@ import com.abrenoch.wledgrabber.common.scene.SceneSelectionStore;
 import com.abrenoch.wledgrabber.common.led.ViewingScene;
 import com.abrenoch.wledgrabber.common.led.QualitySettings;
 import com.abrenoch.wledgrabber.common.capture.CaptureSession;
+import com.abrenoch.wledgrabber.common.capture.CaptureSourceCoordinator;
 import com.abrenoch.wledgrabber.common.capture.FrameLease;
 import com.abrenoch.wledgrabber.common.capture.FramePool;
 import com.abrenoch.wledgrabber.common.capture.FrameTimingStats;
 import com.abrenoch.wledgrabber.common.capture.ImagePlaneView;
 import com.abrenoch.wledgrabber.common.capture.LedStreamer;
+import com.abrenoch.wledgrabber.common.capture.Ps5MediaCodecFrameSource;
 import com.abrenoch.wledgrabber.common.capture.ScreenOffReceiver;
 import com.abrenoch.wledgrabber.common.capture.OutputOwner;
 import com.abrenoch.wledgrabber.common.capture.OutputSessionCoordinator;
@@ -48,6 +50,10 @@ import com.abrenoch.wledgrabber.common.led.PlaneView;
 import com.abrenoch.wledgrabber.common.led.Protocol;
 import com.abrenoch.wledgrabber.common.led.RgbwMode;
 import com.abrenoch.wledgrabber.common.led.WhiteMode;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5DiscoveryClient;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingRecord;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingStore;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5Status;
 import com.abrenoch.wledgrabber.common.network.wled.DeviceReadiness;
 import com.abrenoch.wledgrabber.common.network.wled.ReadyDevice;
 import com.abrenoch.wledgrabber.common.network.wled.StartConfirmation;
@@ -83,6 +89,7 @@ public class WledScreenService extends Service {
     public static final String BROADCAST_SCENE_EPOCH = "scene_epoch";
     public static final String BROADCAST_SCENE_APPLIED = "scene_applied_revision";
     public static final String BROADCAST_SCENE_SEQUENCE = "scene_status_sequence";
+    public static final String BROADCAST_ACTIVE_SOURCE = "SERVICE_ACTIVE_SOURCE";
     private static final java.util.concurrent.atomic.AtomicLong STATUS_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
     private final SceneFrameState sceneFrames = new SceneFrameState();
     private SceneSelectionStore sceneStore;
@@ -93,6 +100,7 @@ public class WledScreenService extends Service {
     public static final String ACTION_EXIT = BASE + "ACTION_EXIT";
     public static final String GET_STATUS = BASE + "ACTION_STATUS";
     public static final String EXTRA_RESULT_CODE = BASE + "EXTRA_RESULT_CODE";
+    public static final String EXTRA_CAPTURE_SOURCE_PS5 = BASE + "EXTRA_CAPTURE_SOURCE_PS5";
     private static final int NOTIFICATION_ID = 1;
     private static final int NOTIFICATION_EXIT_INTENT_ID = 2;
     private static final long KEEP_ALIVE_MS = 1000L;
@@ -153,12 +161,34 @@ public class WledScreenService extends Service {
     private long outputEpoch;
     private long lastFrameAt;
     private String startError;
+    private CaptureSourceCoordinator sourceCoordinator;
+    private Ps5PairingRecord ps5Pairing;
+    private Ps5MediaCodecFrameSource ps5FrameSource;
+    private final java.util.concurrent.atomic.AtomicBoolean ps5FrameInFlight =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private final ScreenOffReceiver powerReceiver = new ScreenOffReceiver(() -> stopIfDisplayAsleep(false));
 
     private final MediaProjection.Callback projectionCallback = new MediaProjection.Callback() {
         @Override
         public void onStop() {
+            synchronized (lock) {
+                if (running && !stopping && sourceCoordinator != null
+                        && sourceCoordinator.onLocalProjectionRevoked()
+                        == CaptureSourceCoordinator.Action.NO_CHANGE) {
+                    if (virtualDisplay != null) {
+                        virtualDisplay.release();
+                        virtualDisplay = null;
+                    }
+                    if (reader != null) {
+                        reader.setOnImageAvailableListener(null, null);
+                        reader.close();
+                        reader = null;
+                    }
+                    projection = null;
+                    return;
+                }
+            }
             captureSession.onProjectionRevoked();
             stopCapture("projection revoked");
         }
@@ -223,7 +253,7 @@ public class WledScreenService extends Service {
                 if (!awake) {
                     if (!stopped) {
                         // An idle service launched via startForegroundService still owes the deadline.
-                        boolean promoted = startForegroundSafely();
+                        boolean promoted = startForegroundSafely(false);
                         failStart(promoted ? "display asleep" : startError);
                     }
                 } else if (beginStartSession(intent)) {
@@ -258,15 +288,17 @@ public class WledScreenService extends Service {
         }
         releaseKnown = false;
         releaseConfirmed = false;
-        boolean granted = intent.getIntExtra(EXTRA_RESULT_CODE, 0) == Activity.RESULT_OK;
+        boolean projectionGranted = intent.getIntExtra(EXTRA_RESULT_CODE, 0) == Activity.RESULT_OK;
+        boolean ps5DirectRequested = intent.getBooleanExtra(EXTRA_CAPTURE_SOURCE_PS5, false);
+        boolean granted = projectionGranted || ps5DirectRequested;
         if (!captureSession.onConsentResult(granted)) {
             // Started via startForegroundService(): satisfy the contract before bailing out.
-            if (startForegroundSafely()) {
+            if (startForegroundSafely(false)) {
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
             }
             return false;
         }
-        if (!startForegroundSafely()) {
+        if (!startForegroundSafely(projectionGranted)) {
             captureSession.resetToIdle();
             return false;
         }
@@ -319,6 +351,16 @@ public class WledScreenService extends Service {
             }
             windowManager.getDefaultDisplay().getRealMetrics(metrics);
             CaptureConfig capture = snapshot.capture();
+            boolean projectionGranted = intent.getIntExtra(EXTRA_RESULT_CODE, 0) == Activity.RESULT_OK;
+            boolean ps5DirectRequested = intent.getBooleanExtra(EXTRA_CAPTURE_SOURCE_PS5, false);
+            ps5Pairing = capture.ps5Enabled()
+                    ? Ps5PairingStore.fromContext(this).loadForHost(capture.ps5Host())
+                    : null;
+            boolean ps5Eligible = capture.ps5Enabled() && ps5Pairing != null;
+            if (!projectionGranted && (!ps5DirectRequested || !ps5Eligible)) {
+                failStarted("PS5 pairing required");
+                return;
+            }
             CaptureSizing.Size size = CaptureSizing.fit(metrics.widthPixels,
                     metrics.heightPixels, capture.maxDimension());
             physicalCount = snapshot.device().physicalLedCount();
@@ -406,45 +448,61 @@ public class WledScreenService extends Service {
                         }
                     }), WledSession.RELEASE_BUDGET_MS);
 
-            if (!captureSession.requestProjection()) {
-                failStarted("projection already requested");
-                return;
-            }
-            try {
-                projection = projectionManager.getMediaProjection(
-                        intent.getIntExtra(EXTRA_RESULT_CODE, 0),
-                        intent);
-            } catch (Exception e) {
-                captureSession.onProjectionCreated(false);
-                failStarted("projection consent: " + e.getMessage());
-                return;
-            }
-            if (projection == null) {
-                captureSession.onProjectionCreated(false);
-                failStarted("projection unavailable");
-                return;
-            }
-            captureSession.onProjectionCreated(true);
-            projection.registerCallback(projectionCallback, new Handler(getMainLooper()));
-
+            ps5FrameInFlight.set(false);
             captureThread = new HandlerThread("wled-capture");
             captureThread.start();
             captureHandler = new Handler(captureThread.getLooper());
-            reader = ImageReader.newInstance(size.width(), size.height(),
-                    PixelFormat.RGBA_8888, 3);
-            final int initialGeneration = captureGeneration;
-            reader.setOnImageAvailableListener(
-                    source -> onImageAvailable(source, initialGeneration), captureHandler);
-            virtualDisplay = projection.createVirtualDisplay("wled-capture",
-                    size.width(), size.height(), metrics.densityDpi,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    reader.getSurface(), null, captureHandler);
-            if (virtualDisplay == null) {
-                captureSession.createDisplay(false);
-                failStarted("virtual display unavailable");
-                return;
+
+            if (projectionGranted) {
+                if (!captureSession.requestProjection()) {
+                    failStarted("projection already requested");
+                    return;
+                }
+                try {
+                    projection = projectionManager.getMediaProjection(
+                            intent.getIntExtra(EXTRA_RESULT_CODE, 0),
+                            intent);
+                } catch (Exception e) {
+                    captureSession.onProjectionCreated(false);
+                    failStarted("projection consent: " + e.getMessage());
+                    return;
+                }
+                if (projection == null) {
+                    captureSession.onProjectionCreated(false);
+                    failStarted("projection unavailable");
+                    return;
+                }
+                captureSession.onProjectionCreated(true);
+                projection.registerCallback(projectionCallback, new Handler(getMainLooper()));
+
+                reader = ImageReader.newInstance(size.width(), size.height(),
+                        PixelFormat.RGBA_8888, 3);
+                final int initialGeneration = captureGeneration;
+                reader.setOnImageAvailableListener(
+                        source -> onImageAvailable(source, initialGeneration), captureHandler);
+                virtualDisplay = projection.createVirtualDisplay("wled-capture",
+                        size.width(), size.height(), metrics.densityDpi,
+                        DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                        reader.getSurface(), null, captureHandler);
+                if (virtualDisplay == null) {
+                    captureSession.createDisplay(false);
+                    failStarted("virtual display unavailable");
+                    return;
+                }
+                captureSession.createDisplay(true);
+                sourceCoordinator = new CaptureSourceCoordinator(
+                        ps5Eligible, true, CaptureSourceCoordinator.DEFAULT_RETRY_COOLDOWN_MS);
+                sourceCoordinator.activateInitialLocalProjection();
+            } else {
+                if (!captureSession.activateExternalSource(true)) {
+                    failStarted("external capture source state invalid");
+                    return;
+                }
+                sourceCoordinator = new CaptureSourceCoordinator(
+                        true, false, CaptureSourceCoordinator.DEFAULT_RETRY_COOLDOWN_MS);
+                sourceCoordinator.activateInitialPs5(System.currentTimeMillis());
             }
-            captureSession.createDisplay(true);
+
             if (stopIfDisplayAsleep(ScreenOffReceiver.isAwake(this))) {
                 return;
             }
@@ -467,6 +525,11 @@ public class WledScreenService extends Service {
                 }
             }
             startHealthLoop();
+            if (!projectionGranted && healthExecutor != null) {
+                healthExecutor.execute(this::connectPs5SourceOnWorker);
+            } else if (projectionGranted && ps5Eligible && healthExecutor != null) {
+                healthExecutor.schedule(this::probeAndAutoActivatePs5, 500, TimeUnit.MILLISECONDS);
+            }
             if (captureHandler != null) {
                 captureHandler.postDelayed(keepAlive, KEEP_ALIVE_MS);
             }
@@ -544,8 +607,18 @@ public class WledScreenService extends Service {
         final ViewingScene scene;
         final boolean average;
         synchronized (lock) {
-            if (!running || stopping || generation != captureGeneration
-                    || (plane == null ? !hasSample : source != reader)) return false;
+            if (!running || stopping || generation != captureGeneration) return false;
+            if (plane == null) {
+                if (!hasSample) return false;
+            } else if (source != null) {
+                if (source != reader
+                        || (sourceCoordinator != null && !sourceCoordinator.allowLocalProjectionFrame())) {
+                    return false;
+                }
+            } else if (sourceCoordinator == null
+                    || sourceCoordinator.activeSource() != CaptureSourceCoordinator.Source.PS5) {
+                return false;
+            }
             sessionId = epoch; revision = sceneFrames.revision(); scene = sceneFrames.scene();
             activeLayout = layout; activeSampler = sampler; output = scratch;
             mode = rgbwMode; white = whiteMode; settings = quality; average = averageColor;
@@ -610,7 +683,212 @@ public class WledScreenService extends Service {
         }
         if (observation != null && observation.identityChanged()) {
             mainHandler.post(() -> stopCapture("device identity changed"));
+            return;
         }
+        probeAndAutoActivatePs5();
+    }
+
+    private void probeAndAutoActivatePs5() {
+        Ps5PairingRecord record;
+        long now = System.currentTimeMillis();
+        synchronized (lock) {
+            if (!running || stopping || sourceCoordinator == null || ps5Pairing == null
+                    || !sourceCoordinator.shouldProbePs5(now)) {
+                return;
+            }
+            record = ps5Pairing;
+        }
+        Ps5Status status = new Ps5DiscoveryClient().probe(record.host()).status();
+        CaptureSourceCoordinator.Action action;
+        synchronized (lock) {
+            if (!running || stopping || sourceCoordinator == null) {
+                return;
+            }
+            action = sourceCoordinator.onPs5ProbeResult(status, System.currentTimeMillis());
+        }
+        if (action == CaptureSourceCoordinator.Action.ACTIVATE_PS5) {
+            connectPs5SourceOnWorker();
+        }
+    }
+
+    private void connectPs5SourceOnWorker() {
+        final Ps5PairingRecord record;
+        final int maxDim;
+        final int fps;
+        final long targetEpoch;
+        synchronized (lock) {
+            if (!running || stopping || ps5Pairing == null || ps5FrameSource != null) {
+                return;
+            }
+            record = ps5Pairing;
+            maxDim = captureMaxDimension;
+            fps = frameRate;
+            targetEpoch = epoch;
+        }
+        Ps5MediaCodecFrameSource candidate = new Ps5MediaCodecFrameSource(
+                record, maxDim, fps, new Ps5MediaCodecFrameSource.Callback() {
+            @Override
+            public void onFrame(PlaneView planeView, long timestampNanos) {
+                onPs5FrameAvailable(planeView, timestampNanos, targetEpoch);
+            }
+
+            @Override
+            public void onStreamStopped(String reason) {
+                onPs5StreamEnded(reason, targetEpoch);
+            }
+        });
+        boolean ok = candidate.start();
+        boolean shouldStopService = false;
+        synchronized (lock) {
+            if (!running || stopping || epoch != targetEpoch || sourceCoordinator == null) {
+                ok = false;
+            } else if (ok) {
+                ps5FrameSource = candidate;
+                sourceCoordinator.onPs5ActivationResult(true, System.currentTimeMillis());
+                Log.i(TAG, "PS5 Remote Play source active: " + record.host());
+            } else {
+                CaptureSourceCoordinator.Action fallback =
+                        sourceCoordinator.onPs5ActivationResult(false, System.currentTimeMillis());
+                shouldStopService = fallback == CaptureSourceCoordinator.Action.STOP_SESSION;
+            }
+        }
+        if (!ok) {
+            candidate.close();
+            if (shouldStopService) {
+                mainHandler.post(() -> {
+                    startError = "PS5 Remote Play stream unavailable";
+                    stopCapture("ps5 stream unavailable");
+                });
+            }
+            return;
+        }
+        notifyActivity();
+    }
+
+    private void onPs5StreamEnded(String reason, long targetEpoch) {
+        Ps5MediaCodecFrameSource toClose;
+        CaptureSourceCoordinator.Action action;
+        Handler handler;
+        synchronized (lock) {
+            if (!running || stopping || epoch != targetEpoch || sourceCoordinator == null) {
+                return;
+            }
+            toClose = ps5FrameSource;
+            ps5FrameSource = null;
+            action = sourceCoordinator.onPs5StreamEnded(System.currentTimeMillis());
+            handler = captureHandler;
+            Log.i(TAG, "PS5 source ended (" + reason + ") -> " + action);
+        }
+        if (toClose != null) {
+            toClose.close();
+        }
+        if (action == CaptureSourceCoordinator.Action.STOP_SESSION) {
+            mainHandler.post(() -> stopCapture("ps5 disconnected: " + reason));
+            return;
+        }
+        if (action == CaptureSourceCoordinator.Action.FALLBACK_TO_LOCAL_PROJECTION && handler != null) {
+            handler.post(() -> {
+                ImageReader localReader;
+                synchronized (lock) {
+                    localReader = reader;
+                }
+                if (localReader != null) {
+                    ensureSamplingLayoutMatches(localReader.getWidth(), localReader.getHeight());
+                }
+            });
+        }
+        notifyActivity();
+    }
+
+    private void onPs5FrameAvailable(PlaneView planeView, long capturedNanos, long targetEpoch) {
+        Handler handler = captureHandler;
+        if (handler == null || !ps5FrameInFlight.compareAndSet(false, true)) {
+            return;
+        }
+        boolean posted = handler.post(() -> {
+            try {
+                processPs5FrameOnCaptureThread(planeView, capturedNanos, targetEpoch);
+            } finally {
+                ps5FrameInFlight.set(false);
+            }
+        });
+        if (!posted) {
+            ps5FrameInFlight.set(false);
+        }
+    }
+
+    private void processPs5FrameOnCaptureThread(PlaneView planeView, long capturedNanos,
+                                                long targetEpoch) {
+        int generation;
+        synchronized (lock) {
+            if (!running || stopping || epoch != targetEpoch || sourceCoordinator == null
+                    || sourceCoordinator.activeSource() != CaptureSourceCoordinator.Source.PS5) {
+                return;
+            }
+        }
+        if (!ensureSamplingLayoutMatches(planeView.width(), planeView.height())) {
+            return;
+        }
+        synchronized (lock) {
+            generation = captureGeneration;
+        }
+        long now = System.currentTimeMillis();
+        lastFrameAt = now;
+        long sampleStartNanos = System.nanoTime();
+        if (capturedNanos > 0) {
+            long ageMicros = (System.nanoTime() - capturedNanos) / 1000;
+            if (ageMicros >= 0 && ageMicros < 5_000_000L) {
+                captureAgeMicros.recordMicros(ageMicros);
+            }
+        }
+        boolean offered = renderFrame(planeView, null, generation, now);
+        samplingMicros.recordMicros((System.nanoTime() - sampleStartNanos) / 1000);
+        if (offered) {
+            long nowMicros = System.nanoTime() / 1000;
+            if (lastSentAtMicros != 0) {
+                sendIntervalMicros.recordMicros(nowMicros - lastSentAtMicros);
+            }
+            lastSentAtMicros = nowMicros;
+            logCaptureMetricsIfDue();
+        }
+    }
+
+    private boolean ensureSamplingLayoutMatches(int frameWidth, int frameHeight) {
+        synchronized (lock) {
+            if (!running || stopping || layoutConfig == null) {
+                return false;
+            }
+            if (frameWidth == captureWidth && frameHeight == captureHeight) {
+                return true;
+            }
+        }
+        ValidationResult<com.abrenoch.wledgrabber.common.led.CaptureResizePlanner.Plan> planned =
+                com.abrenoch.wledgrabber.common.led.CaptureResizePlanner.plan(
+                        layoutConfig, physicalCount, frameWidth, frameHeight,
+                        captureMaxDimension, captureWidth, captureHeight, captureGeneration);
+        if (!planned.isValid()) {
+            return false;
+        }
+        if (!planned.value().changed()) {
+            return true;
+        }
+        synchronized (lock) {
+            if (!running || stopping) {
+                return false;
+            }
+            layout = planned.value().layout();
+            captureWidth = planned.value().width();
+            captureHeight = planned.value().height();
+            captureGeneration = (int) planned.value().generation();
+            hasSample = false;
+            lastFrameAt = 0;
+            sampler.resetQualityState();
+            sceneFrames.resize(captureGeneration);
+            if (sceneListener != null) {
+                notifyActivity();
+            }
+        }
+        return true;
     }
 
     private void stopHealthLoop() {
@@ -641,7 +919,8 @@ public class WledScreenService extends Service {
     private void applyCaptureSize(int sourceWidth, int sourceHeight, int densityDpi) {
         synchronized (lock) {
             if (!running || stopping || virtualDisplay == null
-                    || layoutConfig == null || reader == null || captureHandler == null) {
+                    || layoutConfig == null || reader == null || captureHandler == null
+                    || (sourceCoordinator != null && !sourceCoordinator.allowLocalProjectionFrame())) {
                 return;
             }
         }
@@ -710,13 +989,16 @@ public class WledScreenService extends Service {
     }
 
     private void onImageAvailable(ImageReader source, int generation) {
+        boolean suppressedByPs5;
         synchronized (lock) {
             if (!running || stopping || source != reader || generation != captureGeneration) {
                 return;
             }
+            suppressedByPs5 = sourceCoordinator != null
+                    && !sourceCoordinator.allowLocalProjectionFrame();
         }
         long now = System.currentTimeMillis();
-        if (now - lastFrameAt < 1000L / frameRate) {
+        if (suppressedByPs5 || now - lastFrameAt < 1000L / frameRate) {
             Image skipped = null;
             try {
                 skipped = source.acquireLatestImage();
@@ -825,6 +1107,13 @@ public class WledScreenService extends Service {
         }
         captureSession.beginStop();
         stopHealthLoop();
+        if (ps5FrameSource != null) {
+            ps5FrameSource.close();
+            ps5FrameSource = null;
+        }
+        sourceCoordinator = null;
+        ps5Pairing = null;
+        ps5FrameInFlight.set(false);
         if (streamer != null) {
             LedStreamer.StopResult stop = streamer.stop(reason);
             // A completed or timed-out release has a displayable result; a timeout
@@ -872,10 +1161,14 @@ public class WledScreenService extends Service {
         stopSelf();
     }
 
-    private boolean startForegroundSafely() {
+    private boolean startForegroundSafely(boolean projectionGranted) {
         try {
-            int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                    ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0;
+            int type = 0;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                type = projectionGranted
+                        ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                        : ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC;
+            }
             ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), type);
             return true;
         } catch (RuntimeException e) {
@@ -900,6 +1193,13 @@ public class WledScreenService extends Service {
         startError = error;
         stopDisplayListener();
         stopHealthLoop();
+        if (ps5FrameSource != null) {
+            ps5FrameSource.close();
+            ps5FrameSource = null;
+        }
+        sourceCoordinator = null;
+        ps5Pairing = null;
+        ps5FrameInFlight.set(false);
         if (session != null) {
             // Nothing was streamed; invalidate without sending off to the device.
             session.invalidate();
@@ -971,6 +1271,10 @@ public class WledScreenService extends Service {
             intent.putExtra(BROADCAST_RELEASE_CONFIRMED, releaseConfirmed);
             intent.putExtra(BROADCAST_OBSERVATION_STALE, observationStale);
             intent.putExtra(BROADCAST_OBSERVED_AT, lastObservedAt);
+            intent.putExtra(BROADCAST_ACTIVE_SOURCE,
+                    running && sourceCoordinator != null
+                            ? sourceCoordinator.activeSource().name()
+                            : CaptureSourceCoordinator.Source.NONE.name());
             LocalBroadcastManager.getInstance(this).sendBroadcast(intent);
         }
     }

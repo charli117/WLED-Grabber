@@ -22,9 +22,11 @@ import com.abrenoch.wledgrabber.common.network.wled.ReadyDevice;
 import com.abrenoch.wledgrabber.common.network.wled.StartConfirmation;
 import com.abrenoch.wledgrabber.common.network.wled.WledDevice;
 import com.abrenoch.wledgrabber.common.network.wled.WledHttpClient;
+import com.abrenoch.wledgrabber.common.capture.CaptureSourceCoordinator;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
 import com.abrenoch.wledgrabber.common.startup.AutomaticStart;
 import com.abrenoch.wledgrabber.common.startup.BootProbeRetry;
+import com.abrenoch.wledgrabber.common.startup.Ps5StartupProbe;
 import com.abrenoch.wledgrabber.common.startup.StartConfirmationStore;
 import com.abrenoch.wledgrabber.common.startup.StartupAccess;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
@@ -190,6 +192,9 @@ public class BootActivity extends AppCompatActivity {
                 Log.w(TAG, "automatic boot blocked: configuration invalid");
             }
             final ReadyDevice verified = ready;
+            final boolean startPs5Directly = verified != null && loaded.value() != null
+                    && Ps5StartupProbe.preferredSource(this, loaded.value().capture())
+                    == CaptureSourceCoordinator.Source.PS5;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed() || verified == null) {
                     if (automatic) WledBootReceiver.postReminder(this);
@@ -197,6 +202,20 @@ public class BootActivity extends AppCompatActivity {
                     return;
                 }
                 bootObserved = verified.observed();
+                if (startPs5Directly) {
+                    if (automatic) {
+                        queryingExistingService = false;
+                        observeStart();
+                    }
+                    try {
+                        startPs5Recorder(this, bootObserved);
+                        if (!automatic) finish();
+                    } catch (RuntimeException denied) {
+                        if (automatic) WledBootReceiver.postReminder(this);
+                        finish();
+                    }
+                    return;
+                }
                 requestConsent();
             });
         });
@@ -354,6 +373,22 @@ public class BootActivity extends AppCompatActivity {
         intent.setAction(WledScreenService.ACTION_START);
         intent.putExtra(WledScreenService.EXTRA_RESULT_CODE, resultCode);
         intent.putExtras(data);
+        putObservedExtras(intent, observed);
+        dispatchStartService(context, intent);
+    }
+
+    public static void startPs5Recorder(Context context, WledDevice observed) {
+        if (context == null || observed == null) {
+            return;
+        }
+        Intent intent = new Intent(context, WledScreenService.class);
+        intent.setAction(WledScreenService.ACTION_START);
+        intent.putExtra(WledScreenService.EXTRA_CAPTURE_SOURCE_PS5, true);
+        putObservedExtras(intent, observed);
+        dispatchStartService(context, intent);
+    }
+
+    private static void putObservedExtras(Intent intent, WledDevice observed) {
         if (observed != null && observed.capabilities() != null) {
             Capabilities capabilities = observed.capabilities();
             intent.putExtra(EXTRA_OBSERVED_ID, capabilities.deviceId());
@@ -365,6 +400,9 @@ public class BootActivity extends AppCompatActivity {
                     capabilities.channelHint() == null ? null : capabilities.channelHint().name());
             intent.putExtra(EXTRA_OBSERVED_AT, capabilities.observedAtMillis());
         }
+    }
+
+    private static void dispatchStartService(Context context, Intent intent) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.startForegroundService(intent);
         } else {

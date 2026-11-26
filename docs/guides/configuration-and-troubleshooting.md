@@ -145,12 +145,23 @@ adb shell dumpsys SurfaceFlinger | grep -A1 "composition type=SIDEBAND"
 adb shell dumpsys tv_input | grep -i mainSessionToken
 ```
 
-**可行方向（均未在本项目验证）**：
+**可行方向与已接入纯软件方案**：
 
-- 外置采集盒：HDMI 分配器 → 一路电视 + 一路 USB 采集棒 → Pi 等运行 Hyperion/HyperHDR → UDP/DDP 直发 WLED，绕开电视采集（社区成熟路线）。
+- **局域网 PS5 远程游玩采集源（纯软件，无分屏器/采集卡/Root，已在 common/tv/mobile 接入）**：
+  - **原理**：绕开电视机侧被锁死的 HDMI `SIDEBAND` 硬件平面，直接通过千兆/局域网从 PS5 源头订阅低码率 H.264（640×360 SDR）Remote Play 视频流，硬件解码后接入与本地 `MediaProjection` 完全共享的 `CompiledLayout` + `LedColorSampler` + `LedStreamer` 管线驱动 WLED。
+  - **一次性副账号配对步骤**（推荐副账号登录方案，避免抢占主账号 DualSense 手柄）：
+    1. 在 PS5 上新建或准备一个已绑定 PSN 的**副账号（小号）**，并开启 **设置 → 系统 → 远程游玩 → 启用远程游玩**。
+    2. 登录该**副账号**，进入 **连接设备（Link Device）** 获取 8 位数字配对码（300 秒有效），记录该副账号的 8 字节 PSN Account ID（支持 Base64、16 位 Hex 或十进制 uint64 格式）。
+    3. 打开电视端 **设置 → 局域网 PS5 采集源**（或手机端设置页底部），点击 **自动搜索局域网 PS5**（UDP `9302` 自动填入如 `10.245.0.137`），输入副账号 ID 与 8 位配对码并点击 **立即配对 PS5**。
+    4. 配对完成后切回 PS5 **主账号**正常使用 HDMI + DualSense 手柄游玩。
+  - **自动优先与无缝回退规则**：
+    - 当 `优先使用局域网 PS5 采集源` 开启、已完成配对且探测到 PS5 处于开机就绪（`200 Ok` / `READY`）状态时：启动采集将**优先直接激活 PS5 采集源**（无需弹出系统录屏授权框）；若原本正在进行电视本地 `MediaProjection` 采集，后台每 5 秒健康探测发现 PS5 唤醒后也会**自动切换为 PS5 采集源**并屏蔽电视本地冻结帧。
+    - 当 PS5 进入待机（`620 Server Standby`）或断开连接时：若当前会话持有本地 `MediaProjection`，自动无缝回退至电视本地画面采集；若为纯 PS5 直连启动会话，则按架构 §6.3 停止屏障发送黑帧并请求关闭 WLED 实时状态。
+  - **已知限制**：PS5 Remote Play 对受 HDCP 保护的流媒体/蓝光媒体应用可能输出黑屏或拒绝推流（游戏画面正常）；需要用户完成一次 PSN 账号 ID 与 8 位配对码绑定。
+- 外置采集盒（通用 HDMI 设备路线，非 PS5 场景）：HDMI 分配器 → 一路电视 + 一路 USB 采集棒 → Pi 等运行 Hyperion/HyperHDR → UDP/DDP 直发 WLED，绕开电视采集。
 - 电视端 USB UVC 采集棒直插：理论可行，但电视 USB host 兼容性与 SoC 解码性能未验证。
 
-**与外置盒共存注意**：本设备切 HDMI 时 App **不自动停止**，仍以 1Hz 心跳重发冻结颜色（模式 A）。使用外置盒时需手动停止 App 采集，避免两个发送者抢色（同一时间只能有一个发送者，见 §8）。
+**与外置盒共存注意**：若未启用局域网 PS5 采集源，本设备切 HDMI 时本地 `MediaProjection` **不自动停止**，仍以 1Hz 心跳重发冻结颜色（模式 A）。使用外置盒时需手动停止 App 采集，避免两个发送者抢色（同一时间只能有一个发送者，见 §8）。
 
 ## 6. 隐私与安全边界
 
@@ -171,7 +182,7 @@ adb shell dumpsys tv_input | grep -i mainSessionToken
 | 500/1000/2000 灯 | 未验证 |
 | ESP8266 | 保留入口/警告，未继承 ESP32 性能结论 |
 | Sony KD55XD8005 | 目标设备；采集与停止读回已验证；遥控器/大字体/物理 60fps 待验收 |
-| 外部 HDMI 输入 | 不支持：TIF SIDEBAND 硬件平面绕过 Android 合成，目标设备真机取证见 §5.7；电视自身 Android 应用内容可采集 |
+| 外部 HDMI 输入 | 电视直采受限（TIF SIDEBAND 硬件平面绕过 Android 合成）；PS5 场景可通过局域网 PS5 远程游玩采集源纯软件同步并优先自动激活（见 §5.7） |
 | 启动前 READY | 已接线：`StartCaptureActivity` 要求逐项确认 WLED 寻址后即时探测，`StartConfirmationStore` 按设备保存确认；服务启动前用 `DeviceReadiness` 复验，缺失或不匹配的观察直接拒绝（CFG-2） |
 | 设备观察/身份变化 | 已接线：服务每 5 秒后台观察，超过 10 秒标记 stale；设备身份变化停止采集并保留未确认释放结果（NET-3/TV-1） |
 | 旋转/resize | 已实现、待实机验证：API 34 使用 `onCapturedContentResize`，其他版本监听默认屏变化，在同一 VirtualDisplay 上 resize + setSurface 并递增 generation；尚无活动投屏下的实机证据（CAP-2） |

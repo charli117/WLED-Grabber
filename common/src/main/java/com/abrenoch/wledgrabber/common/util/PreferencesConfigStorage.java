@@ -56,6 +56,8 @@ public final class PreferencesConfigStorage implements ConfigStorage {
         add(keys, types, ConfigFields.QUALITY_LINEAR_AVERAGE, R.string.pref_key_quality_linear, "bool");
         add(keys, types, ConfigFields.QUALITY_SATURATION, R.string.pref_key_quality_saturation, "integer");
         add(keys, types, ConfigFields.QUALITY_SMOOTHING, R.string.pref_key_quality_smoothing, "integer");
+        add(keys, types, ConfigFields.PS5_ENABLED, R.string.pref_key_ps5_enabled, "bool");
+        add(keys, types, ConfigFields.PS5_HOST, R.string.pref_key_ps5_host, "string");
         KEY_RESOURCES = Collections.unmodifiableMap(keys);
         KEY_TYPES = Collections.unmodifiableMap(types);
     }

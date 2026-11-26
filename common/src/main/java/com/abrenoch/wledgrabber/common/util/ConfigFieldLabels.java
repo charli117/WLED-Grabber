@@ -57,6 +57,8 @@ public final class ConfigFieldLabels {
             case ConfigFields.QUALITY_LINEAR_AVERAGE: return R.string.field_quality_linear;
             case ConfigFields.QUALITY_SATURATION: return R.string.field_quality_saturation;
             case ConfigFields.QUALITY_SMOOTHING: return R.string.field_quality_smoothing;
+            case ConfigFields.PS5_ENABLED: return R.string.field_ps5_enabled;
+            case ConfigFields.PS5_HOST: return R.string.field_ps5_host;
             default: return 0;
         }
     }

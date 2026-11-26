@@ -24,6 +24,7 @@ import com.abrenoch.wledgrabber.tv.activities.LayoutEditorActivity;
 import com.abrenoch.wledgrabber.tv.activities.LayoutSettingsActivity;
 import com.abrenoch.wledgrabber.tv.activities.ManualSetupActivity;
 import com.abrenoch.wledgrabber.tv.activities.PerformanceActivity;
+import com.abrenoch.wledgrabber.tv.activities.Ps5SetupActivity;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,10 +49,12 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
     private static final long ACTION_EDIT_CONNECTION = 1012L;
     private static final long ACTION_ABOUT = 1013L;
     private static final long ACTION_PERFORMANCE = 1014L;
+    private static final long ACTION_PS5 = 1015L;
     /** Public for the merge regression test in the TV test module. */
     public static final int REQUEST_LAYOUT = 4201;
     public static final int REQUEST_ADVANCED = 4202;
     public static final int REQUEST_EDIT_CONNECTION = 4203;
+    public static final int REQUEST_PS5 = 4204;
     public static final String EXTRA_EDIT_CONNECTION = "extra_edit_connection";
     private static final long FRAME_RATE = 1009L;
     private static final long LANGUAGE = 1010L;
@@ -92,6 +95,11 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
                 .title(getString(com.abrenoch.wledgrabber.tv.R.string.layout_editor_advanced_entry))
                 .description(getString(
                         com.abrenoch.wledgrabber.tv.R.string.layout_editor_advanced_entry_desc))
+                .build());
+        actions.add(new GuidedAction.Builder(requireContext())
+                .id(ACTION_PS5)
+                .title(getString(R.string.ps5_setup_entry))
+                .description(getString(R.string.ps5_setup_entry_desc))
                 .build());
         if (!addressingVisible) {
             actions.add(new GuidedAction.Builder(requireContext())
@@ -181,6 +189,11 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
                     requireContext(), LayoutSettingsActivity.class), REQUEST_ADVANCED);
             return;
         }
+        if (action.getId() == ACTION_PS5) {
+            startActivityForResult(new android.content.Intent(
+                    requireContext(), Ps5SetupActivity.class), REQUEST_PS5);
+            return;
+        }
         if (action.getId() == ACTION_PERFORMANCE) {
             startActivity(new android.content.Intent(requireContext(), PerformanceActivity.class));
             return;
@@ -219,7 +232,8 @@ public class WledConnectionStepFragment extends SettingsStepBaseFragment {
             requireActivity().recreate();
             return;
         }
-        if (requestCode == REQUEST_LAYOUT || requestCode == REQUEST_ADVANCED) {
+        if (requestCode == REQUEST_LAYOUT || requestCode == REQUEST_ADVANCED
+                || requestCode == REQUEST_PS5) {
             mergeChildSave();
             if (!editMode && addressingVisible && isStartConfigured()) {
                 // First-run layout is now complete: rebuild this page as the

@@ -96,6 +96,26 @@
   <string name="field_quality_linear">线性平均</string>
   <string name="field_quality_saturation">饱和度（100 为中性）</string>
   <string name="field_quality_smoothing">时间平滑</string>
+  <string name="field_ps5_enabled">优先使用局域网 PS5 采集源</string>
+  <string name="field_ps5_host">PS5 局域网主机或 IP</string>
+  <string name="ps5_setup_entry">局域网 PS5 采集源</string>
+  <string name="ps5_setup_entry_desc">自动发现局域网 PS5、配对副账号并在可用时优先自动激活</string>
+  <string name="ps5_setup_guidance">启用并完成配对后，只要局域网内 PS5 处于开机就绪状态，应用会自动优先激活 PS5 采集源（纯软件绕开 HDMI SIDEBAND 限制），PS5 待机或断连后自动回退。建议在 PS5 上使用副账号获取一次 8 位配对码，主账号手柄保持直连主机。</string>
+  <string name="ps5_setup_status_title">配对与在线状态</string>
+  <string name="ps5_setup_status_paired">已配对：%1$s（%2$s）· %3$s</string>
+  <string name="ps5_setup_status_unpaired">尚未配对 · %1$s</string>
+  <string name="ps5_setup_discover">自动搜索局域网 PS5</string>
+  <string name="ps5_setup_discovering">正在通过 UDP 9302 搜索局域网内的 PS5…</string>
+  <string name="ps5_setup_discovered">已发现 %1$s：%2$s（%3$s）</string>
+  <string name="ps5_setup_discover_none">未在局域网搜索到 PS5，请确认主机状态或手动输入 IP。</string>
+  <string name="ps5_setup_account_id">PSN 账号 ID（Base64 / 16位Hex / 十进制）</string>
+  <string name="ps5_setup_pin">PS5 远程游玩 8 位配对码（PIN）</string>
+  <string name="ps5_setup_pair_action">立即配对 PS5</string>
+  <string name="ps5_setup_pairing">正在与 PS5（%1$s）配对…</string>
+  <string name="ps5_setup_pair_success">已成功配对 %1$s（%2$s），并已开启优先采集！</string>
+  <string name="ps5_setup_pair_failed">配对失败：%1$s</string>
+  <string name="ps5_setup_unpair_action">清除已保存的 PS5 配对凭据</string>
+  <string name="ps5_setup_unpaired_toast">已清除 PS5 配对凭据。</string>
 
   <!-- Validation error messages shared by mobile and TV (ConfigErrorText) -->
   <string name="config_error_empty">必填</string>
