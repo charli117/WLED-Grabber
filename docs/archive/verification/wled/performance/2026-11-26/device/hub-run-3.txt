@@ -1,0 +1,43 @@
+
+com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest:..
+Error in performancePageShowsLiveUsageAndBackReturnsToHub(com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest):
+java.lang.RuntimeException: Could not launch activity
+	at androidx.test.runner.MonitoringInstrumentation.startActivitySync(MonitoringInstrumentation.java:551)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.performancePageShowsLiveUsageAndBackReturnsToHub(TvPerformanceSettingsTest.java:84)
+	... 32 trimmed
+Caused by: android.util.AndroidRuntimeException: Calling startActivity() from outside of an Activity context requires the FLAG_ACTIVITY_NEW_TASK flag. Is this really what you want?
+	at android.app.ContextImpl.startActivity(ContextImpl.java:1127)
+	at android.app.Instrumentation.startActivitySync(Instrumentation.java:557)
+	at android.app.Instrumentation.startActivitySync(Instrumentation.java:499)
+	at androidx.test.runner.MonitoringInstrumentation.access$201(MonitoringInstrumentation.java:102)
+	at androidx.test.runner.MonitoringInstrumentation$4.call(MonitoringInstrumentation.java:527)
+	at androidx.test.runner.MonitoringInstrumentation$4.call(MonitoringInstrumentation.java:524)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at java.lang.Thread.run(Thread.java:1012)
+
+
+Time: 4.285
+There was 1 failure:
+1) performancePageShowsLiveUsageAndBackReturnsToHub(com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest)
+java.lang.RuntimeException: Could not launch activity
+	at androidx.test.runner.MonitoringInstrumentation.startActivitySync(MonitoringInstrumentation.java:551)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.performancePageShowsLiveUsageAndBackReturnsToHub(TvPerformanceSettingsTest.java:84)
+	... 32 trimmed
+Caused by: android.util.AndroidRuntimeException: Calling startActivity() from outside of an Activity context requires the FLAG_ACTIVITY_NEW_TASK flag. Is this really what you want?
+	at android.app.ContextImpl.startActivity(ContextImpl.java:1127)
+	at android.app.Instrumentation.startActivitySync(Instrumentation.java:557)
+	at android.app.Instrumentation.startActivitySync(Instrumentation.java:499)
+	at androidx.test.runner.MonitoringInstrumentation.access$201(MonitoringInstrumentation.java:102)
+	at androidx.test.runner.MonitoringInstrumentation$4.call(MonitoringInstrumentation.java:527)
+	at androidx.test.runner.MonitoringInstrumentation$4.call(MonitoringInstrumentation.java:524)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+	at java.lang.Thread.run(Thread.java:1012)
+
+FAILURES!!!
+Tests run: 3,  Failures: 1
+
+

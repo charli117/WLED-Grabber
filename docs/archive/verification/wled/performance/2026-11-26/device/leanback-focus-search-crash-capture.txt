@@ -1,0 +1,68 @@
+
+com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest:.s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+
+Error in remoteOpensPerformanceAndReturnsToTheSameRow(com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest):
+java.lang.IllegalArgumentException: parameter must be a descendant of this view
+	at android.view.ViewGroup.offsetRectBetweenParentAndChild(ViewGroup.java:6326)
+	at android.view.ViewGroup.offsetDescendantRectToMyCoords(ViewGroup.java:6255)
+	at android.view.FocusFinder.findNextFocus(FocusFinder.java:226)
+	at android.view.FocusFinder.findNextFocus(FocusFinder.java:110)
+	at android.view.FocusFinder.findNextFocus(FocusFinder.java:80)
+	at androidx.leanback.widget.GridLayoutManager.onInterceptFocusSearch(GridLayoutManager.java:3203)
+	at androidx.recyclerview.widget.RecyclerView.focusSearch(RecyclerView.java:2577)
+	at android.view.ViewGroup.focusSearch(ViewGroup.java:1081)
+	at androidx.leanback.widget.GuidedActionItemContainer.focusSearch(GuidedActionItemContainer.java:43)
+	at android.view.ViewGroup.focusSearch(ViewGroup.java:1081)
+	at android.view.View.focusSearch(View.java:13789)
+	at android.widget.TextView.hasEditorInFocusSearchDirection(TextView.java:9705)
+	at android.widget.TextView.onCreateInputConnection(TextView.java:9728)
+	at androidx.test.espresso.util.HumanReadables.describe(HumanReadables.java:247)
+	at androidx.test.espresso.util.HumanReadables.getViewHierarchyErrorMessage(HumanReadables.java:116)
+	at androidx.test.espresso.util.HumanReadables.getViewHierarchyErrorMessage(HumanReadables.java:73)
+	at androidx.test.espresso.base.ViewHierarchyExceptionHandler.dumpFullViewHierarchyToFile(ViewHierarchyExceptionHandler.java:96)
+	at androidx.test.espresso.base.ViewHierarchyExceptionHandler.handleSafely(ViewHierarchyExceptionHandler.java:65)
+	at androidx.test.espresso.base.ViewHierarchyExceptionHandler.handleSafely(ViewHierarchyExceptionHandler.java:38)
+	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+	at androidx.test.espresso.ViewInteraction.check(ViewInteraction.java:366)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.focusedRowVisible(TvPerformanceSettingsTest.java:129)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.remoteOpensPerformanceAndReturnsToTheSameRow(TvPerformanceSettingsTest.java:86)
+.
+
+Time: 6.545
+There was 1 failure:
+1) remoteOpensPerformanceAndReturnsToTheSameRow(com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest)
+java.lang.IllegalArgumentException: parameter must be a descendant of this view
+	at android.view.ViewGroup.offsetRectBetweenParentAndChild(ViewGroup.java:6326)
+	at android.view.ViewGroup.offsetDescendantRectToMyCoords(ViewGroup.java:6255)
+	at android.view.FocusFinder.findNextFocus(FocusFinder.java:226)
+	at android.view.FocusFinder.findNextFocus(FocusFinder.java:110)
+	at android.view.FocusFinder.findNextFocus(FocusFinder.java:80)
+	at androidx.leanback.widget.GridLayoutManager.onInterceptFocusSearch(GridLayoutManager.java:3203)
+	at androidx.recyclerview.widget.RecyclerView.focusSearch(RecyclerView.java:2577)
+	at android.view.ViewGroup.focusSearch(ViewGroup.java:1081)
+	at androidx.leanback.widget.GuidedActionItemContainer.focusSearch(GuidedActionItemContainer.java:43)
+	at android.view.ViewGroup.focusSearch(ViewGroup.java:1081)
+	at android.view.View.focusSearch(View.java:13789)
+	at android.widget.TextView.hasEditorInFocusSearchDirection(TextView.java:9705)
+	at android.widget.TextView.onCreateInputConnection(TextView.java:9728)
+	at androidx.test.espresso.util.HumanReadables.describe(HumanReadables.java:247)
+	at androidx.test.espresso.util.HumanReadables.getViewHierarchyErrorMessage(HumanReadables.java:116)
+	at androidx.test.espresso.util.HumanReadables.getViewHierarchyErrorMessage(HumanReadables.java:73)
+	at androidx.test.espresso.base.ViewHierarchyExceptionHandler.dumpFullViewHierarchyToFile(ViewHierarchyExceptionHandler.java:96)
+	at androidx.test.espresso.base.ViewHierarchyExceptionHandler.handleSafely(ViewHierarchyExceptionHandler.java:65)
+	at androidx.test.espresso.base.ViewHierarchyExceptionHandler.handleSafely(ViewHierarchyExceptionHandler.java:38)
+	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+	at androidx.test.espresso.ViewInteraction.check(ViewInteraction.java:366)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.focusedRowVisible(TvPerformanceSettingsTest.java:129)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.remoteOpensPerformanceAndReturnsToTheSameRow(TvPerformanceSettingsTest.java:86)
+
+FAILURES!!!
+Tests run: 3,  Failures: 1
+
+

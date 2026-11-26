@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.abrenoch.wledgrabber.common.performance.PerformanceMathTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-26T09:28:08" hostname="Charlies-MacBook-Pro.local" time="0.0">
+  <properties/>
+  <testcase name="zeroWallDeltaIsUnknownInsteadOfDividingByZero" classname="com.abrenoch.wledgrabber.common.performance.PerformanceMathTest" time="0.0"/>
+  <testcase name="negativeCpuDeltaFromCounterResetIsUnknown" classname="com.abrenoch.wledgrabber.common.performance.PerformanceMathTest" time="0.0"/>
+  <testcase name="oneFullyBusyCoreOnFourCoresIsTwentyFivePercent" classname="com.abrenoch.wledgrabber.common.performance.PerformanceMathTest" time="0.0"/>
+  <testcase name="nonPositiveCoreCountIsUnknown" classname="com.abrenoch.wledgrabber.common.performance.PerformanceMathTest" time="0.0"/>
+  <testcase name="halfACoreBusyForOneSecondOnFourCoresIsTwelveAndAHalfPercent" classname="com.abrenoch.wledgrabber.common.performance.PerformanceMathTest" time="0.0"/>
+  <testcase name="idleProcessIsZeroPercent" classname="com.abrenoch.wledgrabber.common.performance.PerformanceMathTest" time="0.0"/>
+  <testcase name="counterQuirksCannotExceedOneHundredPercent" classname="com.abrenoch.wledgrabber.common.performance.PerformanceMathTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

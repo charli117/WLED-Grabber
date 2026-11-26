@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-26T09:28:08" hostname="Charlies-MacBook-Pro.local" time="0.0">
+  <properties/>
+  <testcase name="contiguousSamplesStayInOneMemoryLine" classname="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" time="0.0"/>
+  <testcase name="processDeathGapBreaksTheMemoryLine" classname="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" time="0.0"/>
+  <testcase name="downsampleBucketWithOnlyUnknownCpuStaysUnknown" classname="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" time="0.0"/>
+  <testcase name="memoryAxisRoundsUpToWholeHundredMegabytesWithAFloor" classname="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" time="0.0"/>
+  <testcase name="unknownCpuStartsNoLineAndUnknownMiddleSplitsIt" classname="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" time="0.0"/>
+  <testcase name="downsampleAlignsSparseSamplesToBucketStarts" classname="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" time="0.0"/>
+  <testcase name="downsampleClampsNonPositiveMaxPointsToOneBucket" classname="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" time="0.0"/>
+  <testcase name="emptyHistoryProducesNoSegments" classname="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" time="0.0"/>
+  <testcase name="downsampleAveragesDenseSamplesIntoTimeBuckets" classname="com.abrenoch.wledgrabber.common.performance.PerformanceChartTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

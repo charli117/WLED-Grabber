@@ -1,0 +1,40 @@
+
+com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest:.s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+
+Error in performancePageShowsLiveUsageAndBackFinishesIt(com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest):
+androidx.test.espresso.NoActivityResumedException: Pressed back and killed the app
+	at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+	at java.lang.Thread.getStackTrace(Thread.java:1841)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:34)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:26)
+	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+	at androidx.test.espresso.ViewInteraction.desugaredPerform(ViewInteraction.java:212)
+	at androidx.test.espresso.ViewInteraction.perform(ViewInteraction.java:140)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.press(TvPerformanceSettingsTest.java:108)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.performancePageShowsLiveUsageAndBackFinishesIt(TvPerformanceSettingsTest.java:95)
+.
+
+Time: 4.84
+There was 1 failure:
+1) performancePageShowsLiveUsageAndBackFinishesIt(com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest)
+androidx.test.espresso.NoActivityResumedException: Pressed back and killed the app
+	at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+	at java.lang.Thread.getStackTrace(Thread.java:1841)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:34)
+	at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:26)
+	at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+	at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+	at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+	at androidx.test.espresso.ViewInteraction.desugaredPerform(ViewInteraction.java:212)
+	at androidx.test.espresso.ViewInteraction.perform(ViewInteraction.java:140)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.press(TvPerformanceSettingsTest.java:108)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.performancePageShowsLiveUsageAndBackFinishesIt(TvPerformanceSettingsTest.java:95)
+
+FAILURES!!!
+Tests run: 3,  Failures: 1
+
+

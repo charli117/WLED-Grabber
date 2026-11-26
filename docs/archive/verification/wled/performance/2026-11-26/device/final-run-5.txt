@@ -1,0 +1,8 @@
+
+com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest:...
+
+Time: 32.164
+
+OK (3 tests)
+
+

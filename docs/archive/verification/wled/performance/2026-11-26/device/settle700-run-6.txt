@@ -1,0 +1,24 @@
+
+com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest:.s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+
+Error in remoteOpensPerformanceAndReturnsToTheSameRow(com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest):
+java.lang.AssertionError: focus never reached the last hub row
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.remoteOpensPerformanceAndReturnsToTheSameRow(TvPerformanceSettingsTest.java:85)
+.
+
+Time: 26.455
+There was 1 failure:
+1) remoteOpensPerformanceAndReturnsToTheSameRow(com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest)
+java.lang.AssertionError: focus never reached the last hub row
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.abrenoch.wledgrabber.tv.TvPerformanceSettingsTest.remoteOpensPerformanceAndReturnsToTheSameRow(TvPerformanceSettingsTest.java:85)
+
+FAILURES!!!
+Tests run: 3,  Failures: 1
+
+
