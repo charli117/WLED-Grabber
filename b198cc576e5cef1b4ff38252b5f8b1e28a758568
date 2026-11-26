@@ -1,0 +1,45 @@
+common/src/main/java/com/abrenoch/wledgrabber/common/WledBootReceiver.java
+  51b0f274fef48eba 41,46
+common/src/test/java/com/abrenoch/wledgrabber/common/startup/AttemptHoldTest.java
+  51b0f274fef48eba 1-72
+common/src/androidTest/java/com/abrenoch/wledgrabber/common/startup/AutomaticStartTest.java
+  51b0f274fef48eba 58-73
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/AttemptHold.java
+  51b0f274fef48eba 1-47
+docs/design/architecture.md
+  51b0f274fef48eba 410
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/AutomaticStart.java
+  51b0f274fef48eba 16-17,21,29-30,32-33,36-42,46,50,72-75,78,85
+common/src/main/java/com/abrenoch/wledgrabber/common/BootActivity.java
+  51b0f274fef48eba 77,106,333-338
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/StartCaptureActivity.java
+  51b0f274fef48eba 49,70,80-82,320-324,348,353-358
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.5",
+  "base_commit_sha": "b198cc576e5cef1b4ff38252b5f8b1e28a758568",
+  "prompts": {
+    "51b0f274fef48eba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f675d5c3-00b7-4be6-b55b-27adcfccac0d",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 185,
+      "total_deletions": 20,
+      "accepted_lines": 185,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/bada07f3e8c49486fa3957a765e89f2f4d7e1c36a74fb8babcc40d40c8a0076a",
+      "token_usage": {
+        "input_tokens": 8723,
+        "output_tokens": 673826,
+        "cache_read_tokens": 180337266,
+        "cache_creation_tokens": 3656806,
+        "total_cost": null
+      }
+    }
+  }
+}
