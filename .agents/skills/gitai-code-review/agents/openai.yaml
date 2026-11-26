@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git AI Code Review"
+  short_description: "面向 git-ai 架构、安全、测试和文档的证据驱动代码审查"
+  default_prompt: "Use $gitai-code-review to review the current git-ai changes with project-specific architecture, security, test, and documentation checks."

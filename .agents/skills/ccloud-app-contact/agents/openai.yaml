@@ -1,0 +1,4 @@
+interface:
+  display_name: "CCloud 应用联系人"
+  short_description: "按应用、域名或 Pod IP 定位鲸云应用负责人和故障联系人"
+  default_prompt: "查找鲸云应用负责人或故障联系人"
