@@ -1,0 +1,71 @@
+docs/design/performance-monitor.md
+  51b0f274fef48eba 1-76
+common/src/main/java/com/abrenoch/wledgrabber/common/performance/PerformanceMonitor.java
+  51b0f274fef48eba 1-120
+tv/src/androidTest/java/com/abrenoch/wledgrabber/tv/TvPerformanceSettingsTest.java
+  51b0f274fef48eba 1-129
+tv/src/main/java/com/abrenoch/wledgrabber/tv/fragments/settings/WledConnectionStepFragment.java
+  51b0f274fef48eba 25,49,148-152,183-186
+tv/src/main/java/com/abrenoch/wledgrabber/tv/views/PerformanceChartView.java
+  51b0f274fef48eba 1-170
+common/src/test/java/com/abrenoch/wledgrabber/common/performance/PerformanceMathTest.java
+  51b0f274fef48eba 1-44
+common/src/main/java/com/abrenoch/wledgrabber/common/performance/PerformanceChart.java
+  51b0f274fef48eba 1-119
+common/src/test/java/com/abrenoch/wledgrabber/common/performance/PerformanceHistoryStoreTest.java
+  51b0f274fef48eba 1-118
+common/src/main/java/com/abrenoch/wledgrabber/common/performance/PerformanceHistoryStore.java
+  51b0f274fef48eba 1-111
+common/src/main/java/com/abrenoch/wledgrabber/common/performance/PerformanceMath.java
+  51b0f274fef48eba 1-23
+tv/src/main/java/com/abrenoch/wledgrabber/tv/activities/PerformanceActivity.java
+  51b0f274fef48eba 1-97
+tv/src/main/java/com/abrenoch/wledgrabber/tv/TvWledGrabberApp.java
+  51b0f274fef48eba 9,27-29
+tv/src/main/res/values/strings.xml
+  51b0f274fef48eba 58-63
+tv/src/main/res/values-zh-rCN/strings.xml
+  51b0f274fef48eba 56-61
+tv/src/main/AndroidManifest.xml
+  51b0f274fef48eba 58-60
+tv/src/main/res/layout/activity_performance.xml
+  51b0f274fef48eba 1-57
+common/src/main/java/com/abrenoch/wledgrabber/common/performance/PerformanceHistory.java
+  51b0f274fef48eba 1-49
+common/src/test/java/com/abrenoch/wledgrabber/common/performance/PerformanceChartTest.java
+  51b0f274fef48eba 1-138
+common/src/test/java/com/abrenoch/wledgrabber/common/performance/PerformanceHistoryTest.java
+  51b0f274fef48eba 1-74
+common/src/main/java/com/abrenoch/wledgrabber/common/performance/PerformanceSample.java
+  51b0f274fef48eba 1-30
+docs/design/architecture.md
+  51b0f274fef48eba 10,363-364,549
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.5",
+  "base_commit_sha": "403d50bde0b46fce1a880bfc4c414fdcd0d1e017",
+  "prompts": {
+    "51b0f274fef48eba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f675d5c3-00b7-4be6-b55b-27adcfccac0d",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 5694,
+      "total_deletions": 194,
+      "accepted_lines": 5501,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/ccd43c0fe8c76b2d37fc327b4800bc2450c4fd33701c3754bdc9e3e2a3d46166",
+      "token_usage": {
+        "input_tokens": 8619,
+        "output_tokens": 665741,
+        "cache_read_tokens": 174933474,
+        "cache_creation_tokens": 3636437,
+        "total_cost": null
+      }
+    }
+  }
+}
