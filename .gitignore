@@ -5,6 +5,7 @@
 /.idea/libraries
 /.idea/caches
 /.idea/assetWizardSettings.xml
+/.idea/.name
 .DS_Store
 /build
 /captures
@@ -20,7 +21,13 @@
 .gitnexus/
 .kotlin/
 .openidea/
+.manus/
+__pycache__/
 *.swp
+
+# Video production artifacts
+/exports/
+/projects/
 
 # Archive
 .docs/archive
