@@ -1,0 +1,23 @@
+
+com.abrenoch.wledgrabber.tv.TvLayoutEditorTest:................
+com.abrenoch.wledgrabber.tv.TvSetupUiTest:.....
+com.abrenoch.wledgrabber.tv.TvTestPatternSlowNetworkTest:
+Error in unreachableDeviceStillReachesTerminalUnconfirmed(com.abrenoch.wledgrabber.tv.TvTestPatternSlowNetworkTest):
+java.lang.AssertionError: []
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.abrenoch.wledgrabber.tv.TvTestPatternSlowNetworkTest.setUp(TvTestPatternSlowNetworkTest.java:77)
+
+
+Time: 34.726
+There was 1 failure:
+1) unreachableDeviceStillReachesTerminalUnconfirmed(com.abrenoch.wledgrabber.tv.TvTestPatternSlowNetworkTest)
+java.lang.AssertionError: []
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.abrenoch.wledgrabber.tv.TvTestPatternSlowNetworkTest.setUp(TvTestPatternSlowNetworkTest.java:77)
+
+FAILURES!!!
+Tests run: 22,  Failures: 1
+
+
