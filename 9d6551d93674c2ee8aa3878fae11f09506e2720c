@@ -1,0 +1,37 @@
+docs/archive/verification/wled/startup-hold/2026-11-26/index.md
+  51b0f274fef48eba 1-39
+docs/archive/verification/wled/startup-hold/2026-11-26/triage-main.txt
+  51b0f274fef48eba 1-23
+docs/archive/verification/wled/startup-hold/2026-11-26/triage-worktree.txt
+  51b0f274fef48eba 1-23
+docs/archive/verification/wled/startup-hold/2026-11-26/tv-full-regression.log
+  51b0f274fef48eba 1-429
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.5",
+  "base_commit_sha": "9d6551d93674c2ee8aa3878fae11f09506e2720c",
+  "prompts": {
+    "51b0f274fef48eba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f675d5c3-00b7-4be6-b55b-27adcfccac0d",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 515,
+      "total_deletions": 0,
+      "accepted_lines": 515,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/103b14ef62223b4fcd4962607b894c4f13ae60e700f8f49f9df184f2db00c193",
+      "token_usage": {
+        "input_tokens": 9845,
+        "output_tokens": 729140,
+        "cache_read_tokens": 239005471,
+        "cache_creation_tokens": 6165362,
+        "total_cost": null
+      }
+    }
+  }
+}
