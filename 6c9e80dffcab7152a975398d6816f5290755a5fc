@@ -1,0 +1,78 @@
+common/src/test/java/com/abrenoch/wledgrabber/common/capture/CaptureSourceCoordinatorTest.java
+  1cfc6b4ef4e432a8 106-131
+common/src/main/java/com/abrenoch/wledgrabber/common/WledScreenService.java
+  1cfc6b4ef4e432a8 57,94,169-170,295,724,726-727,734-739,741-747,751-753,789-791,793-794,1123,1206,1258-1274,1303
+tv/src/main/java/com/abrenoch/wledgrabber/tv/fragments/settings/Ps5SetupStepFragment.java
+  1cfc6b4ef4e432a8 23,277
+tv/src/main/AndroidManifest.xml
+  1cfc6b4ef4e432a8 65-72
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/AutomaticStart.java
+  1cfc6b4ef4e432a8 49,53-54
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/WledPackageReplacedReceiver.java
+  1cfc6b4ef4e432a8 1-41
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/Ps5ReconnectPolicy.java
+  1cfc6b4ef4e432a8 1-165
+docs/design/architecture.md
+  1cfc6b4ef4e432a8 416-417
+common/src/test/java/com/abrenoch/wledgrabber/common/startup/Ps5ReconnectPolicyTest.java
+  1cfc6b4ef4e432a8 1-201
+common/src/main/java/com/abrenoch/wledgrabber/common/network/ps5/Ps5StreamSession.java
+  1cfc6b4ef4e432a8 33-36,59-61,65-79,89-91,153-161,228-251,254-258,260-261,265-290,318,322,419-423,610,621,627,750-755,774-776
+common/src/test/java/com/abrenoch/wledgrabber/common/network/ps5/Ps5StreamSessionTest.java
+  1cfc6b4ef4e432a8 17,22,286-759
+tv/src/main/java/com/abrenoch/wledgrabber/tv/TvWledGrabberApp.java
+  1cfc6b4ef4e432a8 10,31-32
+common/src/main/java/com/abrenoch/wledgrabber/common/capture/CaptureSourceCoordinator.java
+  1cfc6b4ef4e432a8 37,81-86,118-121,124-126
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/Ps5AutoReconnectMonitor.java
+  1cfc6b4ef4e432a8 1-357
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.5",
+  "base_commit_sha": "6c9e80dffcab7152a975398d6816f5290755a5fc",
+  "prompts": {
+    "1cfc6b4ef4e432a8": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "fefd3ac2-6669-4a12-a8ab-eddd876bb606",
+        "model": "gemini-4-neon-xhigh"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 1466,
+      "total_deletions": 59,
+      "accepted_lines": 1458,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/1eb11f9c67d16e7f056c8387fcfd57967d2c22fbafc0a64965cbd42a3494c74c",
+      "token_usage": {
+        "input_tokens": 6857106,
+        "output_tokens": 422876,
+        "cache_read_tokens": 62901310,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    },
+    "eac66ab252ac4be8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5719a43e-7f13-43d3-9a3a-7a1c02b6d0b5",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 1,
+      "total_deletions": 0,
+      "accepted_lines": 1,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/f91c364ddc2f57796ab64468634bb8fd919cbf578179be7f2b08de4c1d92bd46",
+      "token_usage": {
+        "input_tokens": 539,
+        "output_tokens": 110720,
+        "cache_read_tokens": 4364050,
+        "cache_creation_tokens": 474921,
+        "total_cost": null
+      }
+    }
+  }
+}
