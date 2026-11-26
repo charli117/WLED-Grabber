@@ -1,0 +1,116 @@
+tv/src/main/java/com/abrenoch/wledgrabber/tv/activities/GuidedCalibration.java
+  4e6728e8421be084 33-35,46,82,101,228
+mobile/src/main/res/values-zh-rCN/strings.xml
+  4e6728e8421be084 1-6
+common/src/main/java/com/abrenoch/wledgrabber/common/views/PreviewModel.java
+  4e6728e8421be084 16-18,24,31,62-66,118,123
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/StartupAccess.java
+  4e6728e8421be084 101-105
+tv/src/main/java/com/abrenoch/wledgrabber/tv/views/PerformanceChartView.java
+  4e6728e8421be084 10-11,18,27-31,50-53,57-58,64-65,71,73,79,82,86,89-105,130-131,133,138,145
+common/src/main/res/values/strings.xml
+  4e6728e8421be084 30,82,154-169,212-233
+common/src/androidTest/java/com/abrenoch/wledgrabber/common/views/LedLayoutPreviewInstrumentedTest.java
+  4e6728e8421be084 95-106,121,130,136-160
+tv/src/main/java/com/abrenoch/wledgrabber/tv/fragments/settings/WledLayoutStepFragment.java
+  4e6728e8421be084 11,140
+common/src/main/res/values-zh-rCN/strings.xml
+  4e6728e8421be084 19,28,100-115,158-179
+common/src/test/java/com/abrenoch/wledgrabber/common/views/LedLayoutPreviewTest.java
+  4e6728e8421be084 14,206-239
+docs/fixes/2026-11-19-native-ui.md
+  4e6728e8421be084 1,3,5-46,55,67-73,79-84,86,92
+common/src/main/java/com/abrenoch/wledgrabber/common/views/LayoutPreviewActivity.java
+  4e6728e8421be084 10,14,29,51-54,58,65-66,69-74,77,80-84
+tv/src/main/AndroidManifest.xml
+  4e6728e8421be084 44,48
+mobile/src/androidTest/java/com/abrenoch/wledgrabber/mobile/MobileSettingsFormTest.java
+  4e6728e8421be084 162-173
+tv/src/main/java/com/abrenoch/wledgrabber/tv/activities/ScanResultActivity.java
+  4e6728e8421be084 11,78-80,129-131
+common/src/main/res/layout/activity_start_capture.xml
+  4e6728e8421be084 36
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/StartCaptureActivity.java
+  4e6728e8421be084 27,246
+mobile/src/main/java/com/abrenoch/wledgrabber/mobile/WledTileService.java
+  51b0f274fef48eba 30-32,39-41,56-62,84-85,122-129,131-133,137-141
+  4e6728e8421be084 19,64
+mobile/src/main/java/com/abrenoch/wledgrabber/mobile/SettingsActivity.java
+  4e6728e8421be084 24,64,78-100,111-112,136-142,182-193,213,272-280
+  51b0f274fef48eba 52
+tv/src/main/java/com/abrenoch/wledgrabber/tv/fragments/settings/WledConnectionStepFragment.java
+  4e6728e8421be084 16,330,377-379,388-391
+tv/src/main/java/com/abrenoch/wledgrabber/tv/activities/MainActivity.java
+  4e6728e8421be084 22,303
+mobile/src/main/res/layout/activity_main.xml
+  4e6728e8421be084 9-10,12,14-28,30-38,40-43,45-52,54-74
+common/src/main/java/com/abrenoch/wledgrabber/common/views/TestPatternActivity.java
+  4e6728e8421be084 6,12,30-31,38-40,51-55,59,68,70-71,90,100,108-109,116-117,119-179,185-200,215,222
+tv/src/androidTest/java/com/abrenoch/wledgrabber/tv/TvTestPatternDeviceTest.java
+  4e6728e8421be084 10,38-40
+common/src/main/java/com/abrenoch/wledgrabber/common/views/LedLayoutPreviewView.java
+  4e6728e8421be084 12,16,19-20,33-34,37-40,61-62,72,79,101-104,113,127-131,157,183,186-232,246,248,252-254
+mobile/src/main/java/com/abrenoch/wledgrabber/mobile/MainActivity.java
+  4e6728e8421be084 23,93-100,170,174,178,184
+common/src/main/java/com/abrenoch/wledgrabber/common/util/ConfigErrorText.java
+  4e6728e8421be084 1,5-40
+tv/src/androidTest/java/com/abrenoch/wledgrabber/tv/TvTestPatternSlowNetworkTest.java
+  4e6728e8421be084 9,36-38
+common/src/main/res/values/colors.xml
+  4e6728e8421be084 7
+common/src/main/java/com/abrenoch/wledgrabber/common/ToggleActivity.java
+  4e6728e8421be084 11,38
+tv/src/main/res/layout/activity_network_scan.xml
+  4e6728e8421be084 44
+tv/src/androidTest/java/com/abrenoch/wledgrabber/tv/TvPerformanceSettingsTest.java
+  4e6728e8421be084 6-7,9,16,20,26,123-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.5",
+  "base_commit_sha": "b3717422c9f9dedb87f619a361c53ad50d12d294",
+  "prompts": {
+    "4e6728e8421be084": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0796483-09f0-4129-8a31-9cbe6b347c6d",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 788,
+      "total_deletions": 694,
+      "accepted_lines": 749,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/835c1658716f80888b30132267090e361f1a25945d526733abaf3539f145afc8",
+      "token_usage": {
+        "input_tokens": 2112,
+        "output_tokens": 309997,
+        "cache_read_tokens": 42201045,
+        "cache_creation_tokens": 1029184,
+        "total_cost": null
+      }
+    },
+    "51b0f274fef48eba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f675d5c3-00b7-4be6-b55b-27adcfccac0d",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 182,
+      "total_deletions": 0,
+      "accepted_lines": 170,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/b16710a7f8e3d9da50e05cee81c39126e77472dafe5f17f0b5791af5884b5614",
+      "token_usage": {
+        "input_tokens": 14518,
+        "output_tokens": 1041813,
+        "cache_read_tokens": 561848604,
+        "cache_creation_tokens": 6755676,
+        "total_cost": null
+      }
+    }
+  }
+}
