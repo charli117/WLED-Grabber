@@ -1,0 +1,133 @@
+docs/archive/verification/wled/performance/2026-11-26/device/anchor-run-1.txt
+  51b0f274fef48eba 1-472
+docs/archive/verification/wled/performance/2026-11-26/device/baseline-about-run-1.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/device/anchor-run-4.txt
+  51b0f274fef48eba 1-2
+docs/archive/verification/wled/performance/2026-11-26/jvm/TEST-com.abrenoch.wledgrabber.common.performance.PerformanceHistoryTest.xml
+  51b0f274fef48eba 1-12
+docs/archive/verification/wled/performance/2026-11-26/device/split-run-3.txt
+  51b0f274fef48eba 1-40
+docs/archive/verification/wled/performance/2026-11-26/jvm/TEST-com.abrenoch.wledgrabber.common.performance.PerformanceMathTest.xml
+  51b0f274fef48eba 1-13
+docs/archive/verification/wled/performance/2026-11-26/device/baseline-about-run-2-flaky.txt
+  51b0f274fef48eba 1-444
+docs/archive/verification/wled/performance/2026-11-26/device/anchor-run-2.txt
+  51b0f274fef48eba 1-472
+docs/archive/verification/wled/performance/2026-11-26/device/budget2x-run-3.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/device/split-run-1.txt
+  51b0f274fef48eba 1-40
+docs/archive/verification/wled/performance/2026-11-26/device/budget2x-run-6.txt
+  51b0f274fef48eba 1-24
+docs/archive/verification/wled/performance/2026-11-26/device/anchor-run-3.txt
+  51b0f274fef48eba 1-472
+docs/archive/verification/wled/performance/2026-11-26/device/touch-run-4.txt
+  51b0f274fef48eba 1-2
+docs/archive/verification/wled/performance/2026-11-26/device/touch-run-2.txt
+  51b0f274fef48eba 1-492
+docs/archive/verification/wled/performance/2026-11-26/tools/navigate-to-performance.py
+  51b0f274fef48eba 1-62
+docs/archive/verification/wled/performance/2026-11-26/device/settle700-run-3.txt
+  51b0f274fef48eba 1-24
+docs/archive/verification/wled/performance/2026-11-26/jvm/TEST-com.abrenoch.wledgrabber.common.performance.PerformanceChartTest.xml
+  51b0f274fef48eba 1-15
+docs/archive/verification/wled/performance/2026-11-26/tools/focus-probe.py
+  51b0f274fef48eba 1-61
+docs/archive/verification/wled/performance/2026-11-26/device/final-run-2.txt
+  51b0f274fef48eba 1-8
+docs/archive/verification/wled/performance/2026-11-26/device/budget2x-run-1.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/device/settle700-run-6.txt
+  51b0f274fef48eba 1-24
+docs/archive/verification/wled/performance/2026-11-26/device/split-run-2.txt
+  51b0f274fef48eba 1-40
+docs/archive/verification/wled/performance/2026-11-26/device/hub-run-5.txt
+  51b0f274fef48eba 1-43
+docs/archive/verification/wled/performance/2026-11-26/device/hub-run-6.txt
+  51b0f274fef48eba 1-43
+docs/archive/verification/wled/performance/2026-11-26/device/split-run-4.txt
+  51b0f274fef48eba 1-40
+docs/archive/verification/wled/performance/2026-11-26/device/budget2x-run-5.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/device/settle700-run-2.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/device/hub-run-4.txt
+  51b0f274fef48eba 1-43
+docs/archive/verification/wled/performance/2026-11-26/device/hub-run-2.txt
+  51b0f274fef48eba 1-43
+docs/archive/verification/wled/performance/2026-11-26/device/final-run-3.txt
+  51b0f274fef48eba 1-8
+docs/archive/verification/wled/performance/2026-11-26/device/settle700-run-4.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/device/touch-run-1.txt
+  51b0f274fef48eba 1-416
+docs/archive/verification/wled/performance/2026-11-26/device/split-run-6.txt
+  51b0f274fef48eba 1-40
+docs/archive/verification/wled/performance/2026-11-26/device/split-run-5.txt
+  51b0f274fef48eba 1-40
+docs/archive/verification/wled/performance/2026-11-26/device/final-run-1.txt
+  51b0f274fef48eba 1-8
+docs/archive/verification/wled/performance/2026-11-26/seed/generate-seed.py
+  51b0f274fef48eba 1-33
+docs/archive/verification/wled/performance/2026-11-26/device/leanback-focus-search-crash-capture.txt
+  51b0f274fef48eba 1-68
+docs/archive/verification/wled/performance/2026-11-26/device/settle700-run-5.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/seed/history-24h.json
+  51b0f274fef48eba 1
+docs/archive/verification/wled/performance/2026-11-26/jvm/TEST-com.abrenoch.wledgrabber.common.performance.PerformanceHistoryStoreTest.xml
+  51b0f274fef48eba 1-14
+docs/archive/verification/wled/performance/2026-11-26/device/settle700-run-1.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/device/final-run-5.txt
+  51b0f274fef48eba 1-8
+docs/archive/verification/wled/performance/2026-11-26/device/budget2x-run-4.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/device/hub-run-1.txt
+  51b0f274fef48eba 1-43
+docs/archive/verification/wled/performance/2026-11-26/device/baseline-about-run-3.txt
+  51b0f274fef48eba 1-11
+docs/archive/verification/wled/performance/2026-11-26/qa1-local-regression.log
+  51b0f274fef48eba 398-403
+docs/archive/verification/wled/performance/2026-11-26/device/hub-run-3.txt
+  51b0f274fef48eba 1-43
+docs/archive/verification/wled/performance/2026-11-26/device/final-run-6.txt
+  51b0f274fef48eba 1-8
+docs/archive/verification/wled/performance/2026-11-26/index.md
+  51b0f274fef48eba 1-68
+docs/archive/verification/wled/performance/2026-11-26/device/touch-run-3.txt
+  51b0f274fef48eba 1-248
+docs/archive/verification/wled/performance/2026-11-26/device/final-run-4.txt
+  51b0f274fef48eba 1-8
+docs/archive/verification/wled/performance/2026-11-26/device/budget2x-run-2.txt
+  51b0f274fef48eba 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.5",
+  "base_commit_sha": "18b6f18a4c31f7919e34b886e18856ba2bc2943b",
+  "prompts": {
+    "51b0f274fef48eba": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f675d5c3-00b7-4be6-b55b-27adcfccac0d",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 1,
+      "total_deletions": 0,
+      "accepted_lines": 4113,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/b39ccacf86d06ec92d87fbe51db0e22a57c1f8c25c9de5380c887797c08f3aa8",
+      "token_usage": {
+        "input_tokens": 8640,
+        "output_tokens": 666521,
+        "cache_read_tokens": 175933977,
+        "cache_creation_tokens": 3642179,
+        "total_cost": null
+      }
+    }
+  }
+}
