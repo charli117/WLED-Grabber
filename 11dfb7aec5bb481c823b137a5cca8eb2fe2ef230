@@ -1,0 +1,52 @@
+docs/guides/configuration-and-troubleshooting.md
+  a4d0d7e5bd836052 123-153,174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.5",
+  "base_commit_sha": "11dfb7aec5bb481c823b137a5cca8eb2fe2ef230",
+  "prompts": {
+    "a4d0d7e5bd836052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "565d7476-ea92-483a-af33-08a0f18591e3",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 32,
+      "total_deletions": 1,
+      "accepted_lines": 32,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/efa47c30245bec7dd0c3d05570cf098273022f3b47ab0892b1a4d683b3cab2e4",
+      "token_usage": {
+        "input_tokens": 7231,
+        "output_tokens": 183982,
+        "cache_read_tokens": 11562508,
+        "cache_creation_tokens": 1148599,
+        "total_cost": null
+      }
+    },
+    "defea8b8b7c355df": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "e7b60d58-9e32-4cd9-bd18-2bc15c48ddf0",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 67,
+      "total_deletions": 3,
+      "accepted_lines": 64,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/42fc345671a37e7b99cabf936cdc4eff5649f8db162541b551b4b51d297e3949",
+      "token_usage": {
+        "input_tokens": 17488,
+        "output_tokens": 20433,
+        "cache_read_tokens": 1374502,
+        "cache_creation_tokens": null,
+        "total_cost": null
+      }
+    }
+  }
+}
