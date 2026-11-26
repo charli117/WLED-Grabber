@@ -62,6 +62,14 @@
             android:name=".activities.Ps5SetupActivity"
             android:exported="false" />
 
+        <receiver
+            android:name="com.abrenoch.wledgrabber.common.startup.WledPackageReplacedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

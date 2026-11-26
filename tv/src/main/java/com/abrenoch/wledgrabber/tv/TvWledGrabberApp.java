@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat;
 
 import com.abrenoch.wledgrabber.common.WledGrabberApp;
 import com.abrenoch.wledgrabber.common.performance.PerformanceMonitor;
+import com.abrenoch.wledgrabber.common.startup.Ps5AutoReconnectMonitor;
 import com.abrenoch.wledgrabber.common.startup.ScreenOnAutoStartReceiver;
 
 /**
@@ -27,5 +28,7 @@ public class TvWledGrabberApp extends WledGrabberApp {
         // Process-lifetime sampling so the performance history also covers
         // periods when only the capture service is alive.
         PerformanceMonitor.get(this).start();
+        // Watch for paired LAN PS5 returning READY while the TV stays awake.
+        Ps5AutoReconnectMonitor.get(this).start();
     }
 }

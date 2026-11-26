@@ -103,4 +103,30 @@ public class CaptureSourceCoordinatorTest {
         assertTrue(session.stopCompleted());
         assertEquals(CaptureSession.State.RELEASED, session.state());
     }
+
+    @Test
+    public void hybridServerShutdownWaitsForPs5ToGoOfflineBeforeReActivating() {
+        CaptureSourceCoordinator hybrid = new CaptureSourceCoordinator(true, true, 5_000L);
+        hybrid.activateInitialLocalProjection();
+        hybrid.onPs5ActivationResult(true, 1_000L);
+        assertEquals(CaptureSourceCoordinator.Source.PS5, hybrid.activeSource());
+
+        // PS5 kicks Remote Play with "Server shutting down" -> immediately falls back to TV
+        assertEquals(CaptureSourceCoordinator.Action.FALLBACK_TO_LOCAL_PROJECTION,
+                hybrid.onPs5StreamEnded(2_000L, true));
+        assertEquals(CaptureSourceCoordinator.Source.LOCAL_PROJECTION, hybrid.activeSource());
+        assertTrue(hybrid.allowLocalProjectionFrame());
+
+        // While PS5 remains READY (controller takeover), do NOT re-activate PS5
+        assertTrue(hybrid.shouldProbePs5(7_000L));
+        assertEquals(CaptureSourceCoordinator.Action.NO_CHANGE,
+                hybrid.onPs5ProbeResult(Ps5Status.READY, 7_000L));
+        assertEquals(CaptureSourceCoordinator.Source.LOCAL_PROJECTION, hybrid.activeSource());
+
+        // Once PS5 actually enters standby, guard clears so next wake re-activates PS5
+        assertEquals(CaptureSourceCoordinator.Action.NO_CHANGE,
+                hybrid.onPs5ProbeResult(Ps5Status.STANDBY, 12_000L));
+        assertEquals(CaptureSourceCoordinator.Action.ACTIVATE_PS5,
+                hybrid.onPs5ProbeResult(Ps5Status.READY, 17_000L));
+    }
 }

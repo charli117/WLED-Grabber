@@ -46,8 +46,12 @@ public final class AutomaticStart {
         ATTEMPT_HOLD.clear();
     }
 
-    private static boolean attemptHeld() {
+    static boolean isAttemptHeld() {
         return ATTEMPT_HOLD.held();
+    }
+
+    private static boolean attemptHeld() {
+        return isAttemptHeld();
     }
 
     /** Reads live state and requests an automatic start when every condition holds. */

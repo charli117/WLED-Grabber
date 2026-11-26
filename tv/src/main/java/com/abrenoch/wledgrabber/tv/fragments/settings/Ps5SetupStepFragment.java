@@ -20,6 +20,7 @@ import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingRecord;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingStore;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5Status;
 import com.abrenoch.wledgrabber.common.network.ps5.PsnAccountId;
+import com.abrenoch.wledgrabber.common.startup.Ps5AutoReconnectMonitor;
 import com.abrenoch.wledgrabber.common.util.ConfigErrorText;
 import com.abrenoch.wledgrabber.common.util.ConfigFieldLabels;
 import com.abrenoch.wledgrabber.common.util.ConfigRepository;
@@ -273,6 +274,7 @@ public class Ps5SetupStepFragment extends SettingsStepBaseFragment {
                 controller.set(ConfigFields.PS5_HOST, record.host());
                 if (controller.save().isValid()) {
                     requireActivity().setResult(Activity.RESULT_OK);
+                    Ps5AutoReconnectMonitor.get(appContext).resetAfterPairingChange();
                 }
                 refreshStatusLine(probe.status() == Ps5Status.UNREACHABLE
                         ? Ps5Status.READY : probe.status());

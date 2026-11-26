@@ -34,6 +34,7 @@ public final class CaptureSourceCoordinator {
     private Source activeSource = Source.NONE;
     private boolean ps5Connecting;
     private long nextRetryAtMs;
+    private boolean awaitingOfflineAfterShutdown;
 
     public CaptureSourceCoordinator(boolean ps5Eligible, boolean hasLocalProjection,
                                     long retryCooldownMs) {
@@ -77,6 +78,12 @@ public final class CaptureSourceCoordinator {
         if (!shouldProbePs5(nowMs)) {
             return Action.NO_CHANGE;
         }
+        if (awaitingOfflineAfterShutdown) {
+            if (status != Ps5Status.READY) {
+                awaitingOfflineAfterShutdown = false;
+            }
+            return Action.NO_CHANGE;
+        }
         if (status == Ps5Status.READY) {
             ps5Connecting = true;
             return Action.ACTIVATE_PS5;
@@ -108,8 +115,15 @@ public final class CaptureSourceCoordinator {
     }
 
     public synchronized Action onPs5StreamEnded(long nowMs) {
+        return onPs5StreamEnded(nowMs, false);
+    }
+
+    public synchronized Action onPs5StreamEnded(long nowMs, boolean serverShutdown) {
         ps5Connecting = false;
         nextRetryAtMs = nowMs + retryCooldownMs;
+        if (serverShutdown) {
+            awaitingOfflineAfterShutdown = true;
+        }
         if (hasLocalProjection) {
             activeSource = Source.LOCAL_PROJECTION;
             return Action.FALLBACK_TO_LOCAL_PROJECTION;

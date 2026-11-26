@@ -30,6 +30,10 @@ public final class Ps5StreamSession implements AutoCloseable {
     public static final int DEFAULT_CTRL_PORT = 9295;
     public static final int DEFAULT_SENKUSHA_PORT = 9297;
     public static final int DEFAULT_STREAM_PORT = 9296;
+    /** PS5 Remote Play reason code when a prior session has not timed out yet (e.g. after reinstall). */
+    public static final String REASON_IN_USE = "80108b10";
+    public static final int DEFAULT_IN_USE_MAX_RETRIES = 6;
+    public static final int DEFAULT_IN_USE_RETRY_DELAY_MS = 1500;
     private static final int TAKION_A_RWND = 0x19000;
     private static final int TAKION_STREAMS = 0x64;
     private static final int DEFAULT_MTU = 1454;
@@ -52,9 +56,27 @@ public final class Ps5StreamSession implements AutoCloseable {
         public final int maxFps;
         public final int bitrateKbps;
         public final int timeoutMs;
+        public final int inUseMaxRetries;
+        public final int inUseRetryDelayMs;
+        public final boolean passiveVideoOnly;
 
         public Config(boolean allowLoopback, int ctrlPort, int senkushaPort, int streamPort,
                       int width, int height, int maxFps, int bitrateKbps, int timeoutMs) {
+            this(allowLoopback, ctrlPort, senkushaPort, streamPort, width, height, maxFps,
+                    bitrateKbps, timeoutMs, DEFAULT_IN_USE_MAX_RETRIES,
+                    DEFAULT_IN_USE_RETRY_DELAY_MS, true);
+        }
+
+        public Config(boolean allowLoopback, int ctrlPort, int senkushaPort, int streamPort,
+                      int width, int height, int maxFps, int bitrateKbps, int timeoutMs,
+                      int inUseMaxRetries, int inUseRetryDelayMs) {
+            this(allowLoopback, ctrlPort, senkushaPort, streamPort, width, height, maxFps,
+                    bitrateKbps, timeoutMs, inUseMaxRetries, inUseRetryDelayMs, true);
+        }
+
+        public Config(boolean allowLoopback, int ctrlPort, int senkushaPort, int streamPort,
+                      int width, int height, int maxFps, int bitrateKbps, int timeoutMs,
+                      int inUseMaxRetries, int inUseRetryDelayMs, boolean passiveVideoOnly) {
             this.allowLoopback = allowLoopback;
             this.ctrlPort = ctrlPort;
             this.senkushaPort = senkushaPort;
@@ -64,6 +86,9 @@ public final class Ps5StreamSession implements AutoCloseable {
             this.maxFps = maxFps;
             this.bitrateKbps = bitrateKbps;
             this.timeoutMs = Math.max(500, timeoutMs);
+            this.inUseMaxRetries = Math.max(0, inUseMaxRetries);
+            this.inUseRetryDelayMs = Math.max(0, inUseRetryDelayMs);
+            this.passiveVideoOnly = passiveVideoOnly;
         }
 
         public static Config lanDefaults(int frameRate) {
@@ -123,6 +148,15 @@ public final class Ps5StreamSession implements AutoCloseable {
 
     public String lastError() {
         return lastError;
+    }
+
+    /**
+     * Returns true when the disconnect reason indicates PS5 actively terminated
+     * the Remote Play session ("Server shutting down"), which happens both on
+     * console power-off/rest mode and when a local controller takes over the same PSN account.
+     */
+    public static boolean isServerShutdownReason(String reason) {
+        return reason != null && reason.toLowerCase(Locale.US).contains("server shutting down");
     }
 
     /** Connects and completes the Takion v12 STREAMINFO handshake synchronously. */
@@ -191,28 +225,69 @@ public final class Ps5StreamSession implements AutoCloseable {
                 + "Content-Length: 0\r\n"
                 + "RP-Registkey: " + pairing.registKeyNonZeroHex() + "\r\n"
                 + "Rp-Version: 1.0\r\n\r\n";
-        try (Socket sock = new Socket()) {
-            sock.connect(new InetSocketAddress(targetAddress, config.ctrlPort), config.timeoutMs);
-            sock.setSoTimeout(config.timeoutMs);
-            sock.getOutputStream().write(req.getBytes(StandardCharsets.US_ASCII));
-            sock.getOutputStream().flush();
+        byte[] reqBytes = req.getBytes(StandardCharsets.US_ASCII);
+        for (int attempt = 0; attempt <= config.inUseMaxRetries; attempt++) {
+            if (closed.get()) {
+                lastError = "session already closed";
+                return null;
+            }
+            try (Socket sock = new Socket()) {
+                sock.connect(new InetSocketAddress(targetAddress, config.ctrlPort), config.timeoutMs);
+                sock.setSoTimeout(config.timeoutMs);
+                sock.getOutputStream().write(reqBytes);
+                sock.getOutputStream().flush();
 
-            Ps5PairingClient.Ps5HttpHeader resp =
-                    Ps5PairingClient.Ps5HttpHeader.read(sock.getInputStream(), 4096);
-            if (resp == null || resp.statusCode != 200) {
-                String reason = resp == null ? "" : resp.headers.get("rp-application-reason");
+                Ps5PairingClient.Ps5HttpHeader resp =
+                        Ps5PairingClient.Ps5HttpHeader.read(sock.getInputStream(), 4096);
+                if (resp != null && resp.statusCode == 200) {
+                    String nonceB64 = resp.headers.get("rp-nonce");
+                    byte[] nonce = Ps5Codec.decodeBase64(nonceB64);
+                    if (nonce == null || nonce.length != Ps5RpCrypt.KEY_SIZE) {
+                        lastError = "sess/init missing 16-byte RP-Nonce";
+                        return null;
+                    }
+                    return nonce;
+                }
+                String reason = resp == null ? null : resp.headers.get("rp-application-reason");
                 lastError = "sess/init failed: HTTP " + (resp == null ? -1 : resp.statusCode)
                         + (reason != null ? " (" + reason + ")" : "");
+                boolean transientInUse = resp != null && resp.statusCode == 403
+                        && REASON_IN_USE.equalsIgnoreCase(reason);
+                if (!transientInUse || attempt >= config.inUseMaxRetries) {
+                    return null;
+                }
+            }
+            if (!waitBeforeRetry(config.inUseRetryDelayMs)) {
+                lastError = "session closed during 80108b10 retry";
                 return null;
             }
-            String nonceB64 = resp.headers.get("rp-nonce");
-            byte[] nonce = Ps5Codec.decodeBase64(nonceB64);
-            if (nonce == null || nonce.length != Ps5RpCrypt.KEY_SIZE) {
-                lastError = "sess/init missing 16-byte RP-Nonce";
-                return null;
-            }
-            return nonce;
         }
+        return null;
+    }
+
+    private boolean waitBeforeRetry(int delayMs) {
+        if (closed.get()) {
+            return false;
+        }
+        if (delayMs <= 0) {
+            return true;
+        }
+        long deadline = System.currentTimeMillis() + delayMs;
+        synchronized (stateLock) {
+            while (!closed.get()) {
+                long rem = deadline - System.currentTimeMillis();
+                if (rem <= 0) {
+                    return true;
+                }
+                try {
+                    stateLock.wait(rem);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return false;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean openCtrlConnection() throws IOException {
@@ -240,11 +315,11 @@ public final class Ps5StreamSession implements AutoCloseable {
                 + "RP-Auth: " + authB64 + "\r\n"
                 + "RP-Version: 1.0\r\n"
                 + "RP-Did: " + didB64 + "\r\n"
-                + "RP-ControllerType: 3\r\n"
+                + "RP-ControllerType: " + (config.passiveVideoOnly ? "0" : "3") + "\r\n"
                 + "RP-ClientType: 11\r\n"
                 + "RP-OSType: " + osB64 + "\r\n"
                 + "RP-ConPath: 1\r\n"
-                + "RP-PadProcNo: 3\r\n"
+                + (config.passiveVideoOnly ? "" : "RP-PadProcNo: 3\r\n")
                 + "RP-StartBitrate: " + bitrateB64 + "\r\n"
                 + "RP-StreamingType: " + streamTypeB64 + "\r\n\r\n";
 
@@ -341,9 +416,11 @@ public final class Ps5StreamSession implements AutoCloseable {
     }
 
     private void sendInitialCtrlFeatures() throws IOException {
-        byte[] micUnmute = new byte[]{0, 1, 1, 89};
-        sendCtrlMessage(0x36, micUnmute);
-        sendCtrlMessage(0x36, micUnmute);
+        if (!config.passiveVideoOnly) {
+            byte[] micUnmute = new byte[]{0, 1, 1, 89};
+            sendCtrlMessage(0x36, micUnmute);
+            sendCtrlMessage(0x36, micUnmute);
+        }
         sendCtrlMessage(0x910, new byte[]{0, 0, 0, 0});
     }
 
@@ -530,6 +607,7 @@ public final class Ps5StreamSession implements AutoCloseable {
     }
 
     private String formatLaunchSpecJson() {
+        String controllersJson = config.passiveVideoOnly ? "[]" : "[\"xinput\",\"ds3\",\"ds4\"]";
         return String.format(Locale.US,
                 "{\"sessionId\":\"sessionId4321\","
                         + "\"streamResolutions\":[{\"resolution\":{\"width\":%d,\"height\":%d},\"maxFps\":%d,\"score\":10}],"
@@ -540,13 +618,13 @@ public final class Ps5StreamSession implements AutoCloseable {
                         + "\"konan\":{\"ps3AccessToken\":\"accessToken\",\"ps3RefreshToken\":\"refreshToken\"},"
                         + "\"requestGameSpecification\":{\"model\":\"bravia_tv\",\"platform\":\"android\","
                         + "\"audioChannels\":\"5.1\",\"language\":\"sp\",\"acceptButton\":\"X\","
-                        + "\"connectedControllers\":[\"xinput\",\"ds3\",\"ds4\"],\"yuvCoefficient\":\"bt601\","
+                        + "\"connectedControllers\":%s,\"yuvCoefficient\":\"bt601\","
                         + "\"videoEncoderProfile\":\"hw4.1\",\"audioEncoderProfile\":\"audio1\","
                         + "\"adaptiveStreamMode\": \"resize\"},"
                         + "\"userProfile\":{\"onlineId\":\"psnId\",\"npId\":\"npId\",\"region\":\"US\",\"languagesUsed\":[\"en\",\"jp\"]},"
                         + "\"videoCodec\":\"avc\",\"dynamicRange\":\"SDR\",\"handshakeKey\":\"%s\"}",
                 config.width, config.height, config.maxFps, config.bitrateKbps,
-                DEFAULT_MTU, Ps5Codec.encodeBase64(handshakeKey));
+                DEFAULT_MTU, controllersJson, Ps5Codec.encodeBase64(handshakeKey));
     }
 
     private void runTakionReceiveLoop() {
@@ -669,10 +747,12 @@ public final class Ps5StreamSession implements AutoCloseable {
             videoAssembler.setProfiles(msg.resolutions);
             byte[] ack = TakionProto.encodeStreamInfoAck();
             sendTakionDataChunk(1, 9, ack, 0, ack.length, false);
-            byte[] ctrlConn = TakionProto.encodeControllerConnection(false);
-            sendTakionDataChunk(1, 1, ctrlConn, 0, ctrlConn.length, false);
-            byte[] micInfo = TakionProto.encodeMicrophoneStreamInfo();
-            sendTakionDataChunk(1, 1, micInfo, 0, micInfo.length, false);
+            if (!config.passiveVideoOnly) {
+                byte[] ctrlConn = TakionProto.encodeControllerConnection(false);
+                sendTakionDataChunk(1, 1, ctrlConn, 0, ctrlConn.length, false);
+                byte[] micInfo = TakionProto.encodeMicrophoneStreamInfo();
+                sendTakionDataChunk(1, 1, micInfo, 0, micInfo.length, false);
+            }
             synchronized (stateLock) {
                 streamInfoReceived = true;
                 stateLock.notifyAll();
@@ -691,7 +771,9 @@ public final class Ps5StreamSession implements AutoCloseable {
                     break;
                 }
                 sendCongestionReport();
-                sendIdleFeedbackState();
+                if (!config.passiveVideoOnly) {
+                    sendIdleFeedbackState();
+                }
                 ticks++;
                 if (ticks % 5 == 0) {
                     byte[] hb = TakionProto.encodeHeartbeat();

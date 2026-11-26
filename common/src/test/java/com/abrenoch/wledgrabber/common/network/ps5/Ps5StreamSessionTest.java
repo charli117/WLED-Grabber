@@ -14,10 +14,12 @@ import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -278,6 +280,480 @@ public class Ps5StreamSessionTest {
                 assertArrayEquals(spsPps, receivedHeader.get());
                 assertArrayEquals(idrNal, receivedFrame.get());
             }
+        }
+    }
+
+    @Test
+    public void sessInitRetriesTransientInUse403UntilSlotIsReleased() throws Exception {
+        byte[] registKey = new byte[16];
+        System.arraycopy("12345678".getBytes(StandardCharsets.US_ASCII), 0, registKey, 0, 8);
+        byte[] morning = new byte[16];
+        for (int i = 0; i < 16; i++) {
+            morning[i] = (byte) (0x41 + i);
+        }
+        Ps5PairingRecord pairing = new Ps5PairingRecord(
+                "BC33296DB6A9", "PS5-Charlie", "127.0.0.1", "bc33296db6a9", registKey, morning);
+
+        byte[] nonce = Ps5Codec.decodeHex("98112233445566a48899aabbccddeeff");
+        Ps5RpCrypt serverRpCrypt = Ps5RpCrypt.forAuth(nonce, morning);
+        byte[] spsPps = new byte[]{0, 0, 0, 1, 0x67, 0x42, 0, 0x1e, 0, 0, 0, 1, 0x68, (byte) 0xce, 0x3c, (byte) 0x80};
+        AtomicInteger initAttempts = new AtomicInteger();
+
+        try (ServerSocket tcpServer = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
+             DatagramSocket udpStream = new DatagramSocket(0, InetAddress.getByName("127.0.0.1"))) {
+            int tcpPort = tcpServer.getLocalPort();
+            int streamPort = udpStream.getLocalPort();
+
+            Thread tcpMock = new Thread(() -> {
+                try {
+                    // Reject first 2 sess/init attempts with 403 IN_USE (80108b10), succeed on 3rd
+                    for (int attempt = 1; attempt <= 3; attempt++) {
+                        try (Socket initConn = tcpServer.accept()) {
+                            readHttpRequestHeaders(initConn.getInputStream());
+                            initAttempts.incrementAndGet();
+                            String resp = attempt < 3
+                                    ? "HTTP/1.1 403 Forbidden\r\nRP-Application-Reason: 80108b10\r\n\r\n"
+                                    : "HTTP/1.1 200 OK\r\nRP-Nonce: " + Ps5Codec.encodeBase64(nonce) + "\r\n\r\n";
+                            initConn.getOutputStream().write(resp.getBytes(StandardCharsets.US_ASCII));
+                            initConn.getOutputStream().flush();
+                        }
+                    }
+                    // Accept sess/ctrl
+                    try (Socket ctrlConn = tcpServer.accept()) {
+                        InputStream in = ctrlConn.getInputStream();
+                        OutputStream out = ctrlConn.getOutputStream();
+                        readHttpRequestHeaders(in);
+                        byte[] serverType = new byte[16];
+                        serverType[0] = 2;
+                        String resp = "HTTP/1.1 200 OK\r\nRP-Server-Type: "
+                                + Ps5Codec.encodeBase64(serverRpCrypt.encrypt(0, serverType)) + "\r\n\r\n";
+                        out.write(resp.getBytes(StandardCharsets.US_ASCII));
+                        String sessionId = "sessionRetry1234567890ABCD";
+                        byte[] sessRaw = new byte[1 + sessionId.length()];
+                        sessRaw[0] = 0x4a;
+                        System.arraycopy(sessionId.getBytes(StandardCharsets.US_ASCII), 0,
+                                sessRaw, 1, sessionId.length());
+                        writeCtrlFrame(out, 0x33, serverRpCrypt.encrypt(1, sessRaw));
+                        out.flush();
+                        Thread.sleep(500);
+                    }
+                } catch (Exception ignored) {
+                }
+            }, "mock-ps5-retry-tcp");
+            tcpMock.setDaemon(true);
+            tcpMock.start();
+
+            Thread udpMock = new Thread(() -> {
+                try {
+                    udpStream.setSoTimeout(3000);
+                    byte[] buf = new byte[2048];
+                    DatagramPacket pkt = new DatagramPacket(buf, buf.length);
+
+                    udpStream.receive(pkt);
+                    int clientTag = readBe32(buf, 1 + 0x10);
+                    int serverTag = 0x22334455;
+                    int serverSeq = serverTag;
+                    byte[] cookie = new byte[32];
+                    Arrays.fill(cookie, (byte) 0x5a);
+
+                    byte[] initAck = new byte[1 + 0x10 + 0x10 + 32];
+                    initAck[0] = 0x00;
+                    writeTakionHeader(initAck, 1, clientTag, 0, 2, 0, 0x10 + 32);
+                    writeBe32(serverTag, initAck, 17);
+                    writeBe32(0x19000, initAck, 21);
+                    writeBe16(0x64, initAck, 25);
+                    writeBe16(0x64, initAck, 27);
+                    writeBe32(serverSeq, initAck, 29);
+                    System.arraycopy(cookie, 0, initAck, 33, 32);
+                    udpStream.send(new DatagramPacket(initAck, initAck.length,
+                            pkt.getAddress(), pkt.getPort()));
+
+                    udpStream.receive(pkt);
+                    byte[] cookieAck = new byte[1 + 0x10];
+                    cookieAck[0] = 0x00;
+                    writeTakionHeader(cookieAck, 1, clientTag, 0, 0x0b, 0, 0);
+                    udpStream.send(new DatagramPacket(cookieAck, cookieAck.length,
+                            pkt.getAddress(), pkt.getPort()));
+
+                    java.io.ByteArrayOutputStream bigReassembled = new java.io.ByteArrayOutputStream();
+                    boolean firstChunk = true;
+                    while (true) {
+                        udpStream.receive(pkt);
+                        if ((buf[0] & 0x0f) != 0 || buf[13] != 0) {
+                            continue;
+                        }
+                        int flags = buf[14] & 0xff;
+                        int hdrSkip = firstChunk ? (1 + 16 + 9) : (1 + 16 + 8);
+                        bigReassembled.write(buf, hdrSkip, pkt.getLength() - hdrSkip);
+                        firstChunk = false;
+                        if (flags == 1) {
+                            break;
+                        }
+                    }
+
+                    byte[] bigBytes = bigReassembled.toByteArray();
+                    String launchB64 = extractBigStringField(bigBytes, 3);
+                    byte[] clientPub = extractBigBytesField(bigBytes, 5);
+                    byte[] clientSig = extractBigBytesField(bigBytes, 6);
+                    byte[] encLaunch = Ps5Codec.decodeBase64(launchB64);
+                    byte[] ksZeros = serverRpCrypt.encrypt(0, new byte[encLaunch.length]);
+                    for (int i = 0; i < encLaunch.length; i++) {
+                        encLaunch[i] ^= ksZeros[i];
+                    }
+                    String launchJson = new String(encLaunch, 0, encLaunch.length - 1, StandardCharsets.UTF_8);
+                    String hsPrefix = "\"handshakeKey\":\"";
+                    int hsIdx = launchJson.indexOf(hsPrefix) + hsPrefix.length();
+                    byte[] handshakeKey = Ps5Codec.decodeBase64(
+                            launchJson.substring(hsIdx, launchJson.indexOf('"', hsIdx)));
+
+                    Ps5EcDh serverEcdh = Ps5EcDh.generate();
+                    byte[] sharedSecret = serverEcdh.deriveSecret(clientPub, handshakeKey, clientSig);
+                    byte[] bangPb = TakionProto.encodeBangForTest(12, true, true,
+                            "sessionRetry1234567890ABCD",
+                            serverEcdh.publicKeyUncompressed(),
+                            serverEcdh.signPublicKey(handshakeKey));
+                    byte[] bangPkt = buildServerDataPacket(clientTag, serverSeq++, 1, bangPb, null, 0);
+                    udpStream.send(new DatagramPacket(bangPkt, bangPkt.length,
+                            pkt.getAddress(), pkt.getPort()));
+
+                    Ps5GkCrypt serverSendCrypt = new Ps5GkCrypt(3, handshakeKey, sharedSecret);
+                    byte[] siPb = TakionProto.encodeStreamInfoForTest(640, 360, spsPps);
+                    byte[] siPkt = buildServerDataPacket(clientTag, serverSeq++, 1, siPb,
+                            serverSendCrypt, 0);
+                    udpStream.send(new DatagramPacket(siPkt, siPkt.length,
+                            pkt.getAddress(), pkt.getPort()));
+                } catch (Exception ignored) {
+                }
+            }, "mock-ps5-retry-udp");
+            udpMock.setDaemon(true);
+            udpMock.start();
+
+            Ps5StreamSession.Config cfg = new Ps5StreamSession.Config(
+                    true, tcpPort, 0, streamPort, 640, 360, 30, 2000, 2500, 3, 25);
+            try (Ps5StreamSession session = new Ps5StreamSession(pairing, cfg, new Ps5StreamSession.Listener() {
+                @Override
+                public void onVideoConfig(int width, int height, byte[] codecHeader) {
+                }
+
+                @Override
+                public void onVideoAccessUnit(int frameIndex, byte[] data, int length) {
+                }
+
+                @Override
+                public void onDisconnected(String reason) {
+                }
+            })) {
+                assertTrue("Expected sess/init to succeed after transient 80108b10 retries: "
+                        + session.lastError(), session.start());
+                assertEquals(3, initAttempts.get());
+            }
+        }
+    }
+
+    @Test
+    public void sessInitDoesNotRetryNonInUse403Errors() throws Exception {
+        byte[] registKey = new byte[16];
+        System.arraycopy("12345678".getBytes(StandardCharsets.US_ASCII), 0, registKey, 0, 8);
+        byte[] morning = new byte[16];
+        Ps5PairingRecord pairing = new Ps5PairingRecord(
+                "BC33296DB6A9", "PS5-Charlie", "127.0.0.1", "bc33296db6a9", registKey, morning);
+        AtomicInteger initAttempts = new AtomicInteger();
+
+        try (ServerSocket tcpServer = new ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))) {
+            int tcpPort = tcpServer.getLocalPort();
+            Thread tcpMock = new Thread(() -> {
+                try {
+                    try (Socket initConn = tcpServer.accept()) {
+                        readHttpRequestHeaders(initConn.getInputStream());
+                        initAttempts.incrementAndGet();
+                        String resp = "HTTP/1.1 403 Forbidden\r\nRP-Application-Reason: 80108b09\r\n\r\n";
+                        initConn.getOutputStream().write(resp.getBytes(StandardCharsets.US_ASCII));
+                        initConn.getOutputStream().flush();
+                    }
+                } catch (Exception ignored) {
+                }
+            }, "mock-ps5-auth-fail");
+            tcpMock.setDaemon(true);
+            tcpMock.start();
+
+            Ps5StreamSession.Config cfg = new Ps5StreamSession.Config(
+                    true, tcpPort, 0, 1, 640, 360, 30, 2000, 1000, 4, 25);
+            try (Ps5StreamSession session = new Ps5StreamSession(pairing, cfg, new Ps5StreamSession.Listener() {
+                @Override public void onVideoConfig(int width, int height, byte[] codecHeader) {}
+                @Override public void onVideoAccessUnit(int frameIndex, byte[] data, int length) {}
+                @Override public void onDisconnected(String reason) {}
+            })) {
+                assertFalse(session.start());
+                assertEquals(1, initAttempts.get());
+                assertTrue(session.lastError().contains("80108b09"));
+            }
+        }
+    }
+
+    @Test
+    public void sessInitInUseRetryAbortsImmediatelyWhenClosed() throws Exception {
+        byte[] registKey = new byte[16];
+        System.arraycopy("12345678".getBytes(StandardCharsets.US_ASCII), 0, registKey, 0, 8);
+        byte[] morning = new byte[16];
+        Ps5PairingRecord pairing = new Ps5PairingRecord(
+                "BC33296DB6A9", "PS5-Charlie", "127.0.0.1", "bc33296db6a9", registKey, morning);
+        CountDownLatch firstRejected = new CountDownLatch(1);
+
+        try (ServerSocket tcpServer = new ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))) {
+            int tcpPort = tcpServer.getLocalPort();
+            Thread tcpMock = new Thread(() -> {
+                try (Socket initConn = tcpServer.accept()) {
+                    readHttpRequestHeaders(initConn.getInputStream());
+                    String resp = "HTTP/1.1 403 Forbidden\r\nRP-Application-Reason: 80108b10\r\n\r\n";
+                    initConn.getOutputStream().write(resp.getBytes(StandardCharsets.US_ASCII));
+                    initConn.getOutputStream().flush();
+                    firstRejected.countDown();
+                } catch (Exception ignored) {
+                }
+            }, "mock-ps5-inuse-close");
+            tcpMock.setDaemon(true);
+            tcpMock.start();
+
+            Ps5StreamSession.Config cfg = new Ps5StreamSession.Config(
+                    true, tcpPort, 0, 1, 640, 360, 30, 2000, 1000, 4, 10_000);
+            Ps5StreamSession session = new Ps5StreamSession(pairing, cfg, new Ps5StreamSession.Listener() {
+                @Override public void onVideoConfig(int width, int height, byte[] codecHeader) {}
+                @Override public void onVideoAccessUnit(int frameIndex, byte[] data, int length) {}
+                @Override public void onDisconnected(String reason) {}
+            });
+            Thread closer = new Thread(() -> {
+                try {
+                    if (firstRejected.await(2, TimeUnit.SECONDS)) {
+                        Thread.sleep(60);
+                        session.close();
+                    }
+                } catch (InterruptedException ignored) {
+                }
+            }, "mock-ps5-closer");
+            closer.setDaemon(true);
+            closer.start();
+
+            long startMs = System.currentTimeMillis();
+            assertFalse(session.start());
+            long elapsedMs = System.currentTimeMillis() - startMs;
+            assertTrue("Expected immediate abort on close(), took " + elapsedMs + "ms",
+                    elapsedMs < 2000);
+        }
+    }
+
+    @Test
+    public void passiveVideoOnlyModeReceivesH264WithoutClaimingVirtualControllerOrSendingFeedback() throws Exception {
+        byte[] registKey = new byte[16];
+        System.arraycopy("12345678".getBytes(StandardCharsets.US_ASCII), 0, registKey, 0, 8);
+        byte[] morning = new byte[16];
+        for (int i = 0; i < 16; i++) {
+            morning[i] = (byte) (0x41 + i);
+        }
+        Ps5PairingRecord pairing = new Ps5PairingRecord(
+                "BC33296DB6A9", "PS5-Charlie", "127.0.0.1", "bc33296db6a9", registKey, morning);
+
+        byte[] nonce = Ps5Codec.decodeHex("98112233445566a48899aabbccddeeff");
+        Ps5RpCrypt serverRpCrypt = Ps5RpCrypt.forAuth(nonce, morning);
+        byte[] spsPps = new byte[]{0, 0, 0, 1, 0x67, 0x42, 0, 0x1e, 0, 0, 0, 1, 0x68, (byte) 0xce, 0x3c, (byte) 0x80};
+        byte[] idrNal = new byte[]{0, 0, 0, 1, 0x65, (byte) 0x88, (byte) 0x84, 0x21, 0x33, 0x44};
+
+        CountDownLatch gotFrame = new CountDownLatch(1);
+        CountDownLatch gotCongestion = new CountDownLatch(1);
+        AtomicReference<String> ctrlHeaders = new AtomicReference<>("");
+        AtomicReference<String> decodedLaunchSpec = new AtomicReference<>("");
+        AtomicInteger controllerConnCount = new AtomicInteger();
+        AtomicInteger micStreamInfoCount = new AtomicInteger();
+        AtomicInteger feedbackStateCount = new AtomicInteger();
+        AtomicInteger streamInfoAckCount = new AtomicInteger();
+
+        try (ServerSocket tcpServer = new ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"));
+             DatagramSocket udpStream = new DatagramSocket(0, InetAddress.getByName("127.0.0.1"))) {
+            int tcpPort = tcpServer.getLocalPort();
+            int streamPort = udpStream.getLocalPort();
+
+            Thread tcpMock = new Thread(() -> {
+                try {
+                    try (Socket initConn = tcpServer.accept()) {
+                        readHttpRequestHeaders(initConn.getInputStream());
+                        String resp = "HTTP/1.1 200 OK\r\nRP-Nonce: "
+                                + Ps5Codec.encodeBase64(nonce) + "\r\n\r\n";
+                        initConn.getOutputStream().write(resp.getBytes(StandardCharsets.US_ASCII));
+                        initConn.getOutputStream().flush();
+                    }
+                    try (Socket ctrlConn = tcpServer.accept()) {
+                        InputStream in = ctrlConn.getInputStream();
+                        OutputStream out = ctrlConn.getOutputStream();
+                        ctrlHeaders.set(readHttpRequestHeaders(in));
+                        byte[] serverType = new byte[16];
+                        serverType[0] = 2;
+                        String resp = "HTTP/1.1 200 OK\r\nRP-Server-Type: "
+                                + Ps5Codec.encodeBase64(serverRpCrypt.encrypt(0, serverType)) + "\r\n\r\n";
+                        out.write(resp.getBytes(StandardCharsets.US_ASCII));
+                        String sessionId = "sessionPassiveVideoOnly1234";
+                        byte[] sessRaw = new byte[1 + sessionId.length()];
+                        sessRaw[0] = 0x4a;
+                        System.arraycopy(sessionId.getBytes(StandardCharsets.US_ASCII), 0,
+                                sessRaw, 1, sessionId.length());
+                        writeCtrlFrame(out, 0x33, serverRpCrypt.encrypt(1, sessRaw));
+                        out.flush();
+                        Thread.sleep(900);
+                    }
+                } catch (Exception ignored) {
+                }
+            }, "mock-ps5-passive-tcp");
+            tcpMock.setDaemon(true);
+            tcpMock.start();
+
+            Thread udpMock = new Thread(() -> {
+                try {
+                    udpStream.setSoTimeout(3000);
+                    byte[] buf = new byte[2048];
+                    DatagramPacket pkt = new DatagramPacket(buf, buf.length);
+
+                    udpStream.receive(pkt);
+                    int clientTag = readBe32(buf, 1 + 0x10);
+                    int serverTag = 0x66778899;
+                    int serverSeq = serverTag;
+                    byte[] cookie = new byte[32];
+                    Arrays.fill(cookie, (byte) 0x33);
+
+                    byte[] initAck = new byte[1 + 0x10 + 0x10 + 32];
+                    initAck[0] = 0x00;
+                    writeTakionHeader(initAck, 1, clientTag, 0, 2, 0, 0x10 + 32);
+                    writeBe32(serverTag, initAck, 17);
+                    writeBe32(0x19000, initAck, 21);
+                    writeBe16(0x64, initAck, 25);
+                    writeBe16(0x64, initAck, 27);
+                    writeBe32(serverSeq, initAck, 29);
+                    System.arraycopy(cookie, 0, initAck, 33, 32);
+                    udpStream.send(new DatagramPacket(initAck, initAck.length,
+                            pkt.getAddress(), pkt.getPort()));
+
+                    udpStream.receive(pkt);
+                    byte[] cookieAck = new byte[1 + 0x10];
+                    cookieAck[0] = 0x00;
+                    writeTakionHeader(cookieAck, 1, clientTag, 0, 0x0b, 0, 0);
+                    udpStream.send(new DatagramPacket(cookieAck, cookieAck.length,
+                            pkt.getAddress(), pkt.getPort()));
+
+                    java.io.ByteArrayOutputStream bigReassembled = new java.io.ByteArrayOutputStream();
+                    boolean firstChunk = true;
+                    while (true) {
+                        udpStream.receive(pkt);
+                        if ((buf[0] & 0x0f) != 0 || buf[13] != 0) {
+                            continue;
+                        }
+                        int flags = buf[14] & 0xff;
+                        int hdrSkip = firstChunk ? (1 + 16 + 9) : (1 + 16 + 8);
+                        bigReassembled.write(buf, hdrSkip, pkt.getLength() - hdrSkip);
+                        firstChunk = false;
+                        if (flags == 1) {
+                            break;
+                        }
+                    }
+
+                    byte[] bigBytes = bigReassembled.toByteArray();
+                    String launchB64 = extractBigStringField(bigBytes, 3);
+                    byte[] clientPub = extractBigBytesField(bigBytes, 5);
+                    byte[] clientSig = extractBigBytesField(bigBytes, 6);
+                    byte[] encLaunch = Ps5Codec.decodeBase64(launchB64);
+                    byte[] ksZeros = serverRpCrypt.encrypt(0, new byte[encLaunch.length]);
+                    for (int i = 0; i < encLaunch.length; i++) {
+                        encLaunch[i] ^= ksZeros[i];
+                    }
+                    String launchJson = new String(encLaunch, 0, encLaunch.length - 1, StandardCharsets.UTF_8);
+                    decodedLaunchSpec.set(launchJson);
+                    String hsPrefix = "\"handshakeKey\":\"";
+                    int hsIdx = launchJson.indexOf(hsPrefix) + hsPrefix.length();
+                    byte[] handshakeKey = Ps5Codec.decodeBase64(
+                            launchJson.substring(hsIdx, launchJson.indexOf('"', hsIdx)));
+
+                    Ps5EcDh serverEcdh = Ps5EcDh.generate();
+                    byte[] sharedSecret = serverEcdh.deriveSecret(clientPub, handshakeKey, clientSig);
+                    byte[] bangPb = TakionProto.encodeBangForTest(12, true, true,
+                            "sessionPassiveVideoOnly1234",
+                            serverEcdh.publicKeyUncompressed(),
+                            serverEcdh.signPublicKey(handshakeKey));
+                    byte[] bangPkt = buildServerDataPacket(clientTag, serverSeq++, 1, bangPb, null, 0);
+                    udpStream.send(new DatagramPacket(bangPkt, bangPkt.length,
+                            pkt.getAddress(), pkt.getPort()));
+
+                    Ps5GkCrypt serverSendCrypt = new Ps5GkCrypt(3, handshakeKey, sharedSecret);
+                    byte[] siPb = TakionProto.encodeStreamInfoForTest(640, 360, spsPps);
+                    byte[] siPkt = buildServerDataPacket(clientTag, serverSeq++, 1, siPb,
+                            serverSendCrypt, 0);
+                    udpStream.send(new DatagramPacket(siPkt, siPkt.length,
+                            pkt.getAddress(), pkt.getPort()));
+
+                    byte[] unit0 = new byte[2 + idrNal.length];
+                    System.arraycopy(idrNal, 0, unit0, 2, idrNal.length);
+                    byte[] videoPkt = Ps5VideoFrameAssembler.buildSignedVideoPacketForTest(
+                            serverSendCrypt, 1, 1, 0, 1, 0, 0, 0x200, unit0);
+                    udpStream.send(new DatagramPacket(videoPkt, videoPkt.length,
+                            pkt.getAddress(), pkt.getPort()));
+
+                    long inspectUntil = System.currentTimeMillis() + 600;
+                    udpStream.setSoTimeout(250);
+                    while (System.currentTimeMillis() < inspectUntil) {
+                        try {
+                            udpStream.receive(pkt);
+                        } catch (java.net.SocketTimeoutException ignored) {
+                            continue;
+                        }
+                        int baseType = buf[0] & 0x0f;
+                        if (baseType == 0x06) {
+                            feedbackStateCount.incrementAndGet();
+                        } else if (baseType == 0x05) {
+                            gotCongestion.countDown();
+                        } else if (baseType == 0x00 && pkt.getLength() > 26 && buf[13] == 0 && buf[25] == 0) {
+                            TakionProto.DecodedMessage decoded =
+                                    TakionProto.decode(buf, 26, pkt.getLength() - 26);
+                            if (decoded != null) {
+                                if (decoded.type == TakionProto.TYPE_STREAMINFOACK) {
+                                    streamInfoAckCount.incrementAndGet();
+                                } else if (decoded.type == TakionProto.TYPE_CONTROLLERCONNECTION) {
+                                    controllerConnCount.incrementAndGet();
+                                } else if (decoded.type == TakionProto.TYPE_STREAMINFO) {
+                                    micStreamInfoCount.incrementAndGet();
+                                }
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }, "mock-ps5-passive-udp");
+            udpMock.setDaemon(true);
+            udpMock.start();
+
+            assertTrue("LAN defaults must use passive video-only mode",
+                    Ps5StreamSession.Config.lanDefaults(60).passiveVideoOnly);
+            Ps5StreamSession.Config cfg = new Ps5StreamSession.Config(
+                    true, tcpPort, 0, streamPort, 640, 360, 30, 2000, 2500, 0, 0, true);
+            try (Ps5StreamSession session = new Ps5StreamSession(pairing, cfg, new Ps5StreamSession.Listener() {
+                @Override public void onVideoConfig(int width, int height, byte[] codecHeader) {}
+                @Override public void onVideoAccessUnit(int frameIndex, byte[] data, int length) {
+                    gotFrame.countDown();
+                }
+                @Override public void onDisconnected(String reason) {}
+            })) {
+                assertTrue(session.start());
+                assertTrue("Expected H.264 access unit", gotFrame.await(3, TimeUnit.SECONDS));
+                assertTrue("Expected congestion keepalive", gotCongestion.await(2, TimeUnit.SECONDS));
+                udpMock.join(2000);
+            }
+            assertTrue("Expected STREAMINFOACK", streamInfoAckCount.get() >= 1);
+            assertEquals("Passive video-only mode must not claim virtual controller",
+                    0, controllerConnCount.get());
+            assertEquals("Passive video-only mode must not enable virtual microphone",
+                    0, micStreamInfoCount.get());
+            assertEquals("Passive video-only mode must not send virtual gamepad feedback",
+                    0, feedbackStateCount.get());
+            assertTrue("Expected empty connectedControllers in passive mode: " + decodedLaunchSpec.get(),
+                    decodedLaunchSpec.get().contains("\"connectedControllers\":[]"));
+            assertTrue("Expected RP-ControllerType: 0 in passive mode: " + ctrlHeaders.get(),
+                    ctrlHeaders.get().contains("RP-ControllerType: 0\r\n"));
+            assertFalse("Expected no RP-PadProcNo in passive mode: " + ctrlHeaders.get(),
+                    ctrlHeaders.get().contains("RP-PadProcNo:"));
         }
     }
 

@@ -413,6 +413,8 @@ Android 10 AOSP 分支允许系统在已有投射权限时返回**新的**授权
 
 用户手动停止（运行中收到 `ACTION_STOP`/`ACTION_EXIT`）把当前 `boot_count` 写入 `manual_stop_boot`，本次开机内所有自动启动（含唤醒与打开应用）保持关闭，直到下一次真实开机；成功开始采集会清除该标记，息屏停止与授权撤销不写入。自动启动仍要求配置可启动且服务空闲，不热更新运行中的配置。设置页完成时保存 boot 字段与 `completed_v1`；仅当自动开启且门禁通过时立即请求一次采集，手动使用不请求。
 
+电视端覆盖安装/更新（`ACTION_MY_PACKAGE_REPLACED`）由独立的 `WledPackageReplacedReceiver` 触发（不改写 `WledBootReceiver` 的纯开机契约），仅在默认显示唤醒且未被用户手动停止时经 `Ps5AutoReconnectMonitor` 恢复采集：已启用并配对的局域网 PS5 若处于 `READY` 且 WLED 实时 `DeviceReadiness` + `StartConfirmation` 校验通过，直接以 `dataSync` 前台服务启动 PS5 采集而不弹 Activity；`Ps5StreamSession` 默认使用被动纯视频模式（不声明虚拟手柄/麦克风、不轮询发送 `FEEDBACK_STATE`），并对覆盖安装/进程中断后 PS5 短暂返回的 `HTTP 403 (80108b10)`（旧会话超时前占用）做有界可取消重试。若 PS5 以 `Server shutting down` 断开会话，策略先等待主机离开 `READY` 再允许重连，避免单账号模式下反复抢占玩家实体手柄；当主机真正进入 `STANDBY`/`UNREACHABLE`（关机或待机）时，在电视仍亮屏且未手动停止的前提下经 `AutomaticStart` 自动切回本地电视画面 `MediaProjection` 采样，并在 PS5 下次唤醒回到 `READY` 时重新优先切回 PS5，息屏或关机立即暂停。
+
 `BootActivity` 不把“服务实例存在”当作成功：先注册进程内状态监听，再发送 `GET_STATUS`，仅收到 `running=true` 才撤销提醒。idle/失败在自动入口保留提醒；面向用户的 TV/mobile/Tile/通知提醒统一进入 `StartCaptureActivity`（逐项确认 + 即时探测 + READY），`BootActivity` 仅承担受控自动入口。提醒的 PendingIntent 也指向 `StartCaptureActivity`，不重放旧授权。Activity 重建只恢复等待阶段与 `elapsedRealtime` 的原 10 秒截止时间，不能重置预算；等待系统 consent 时先恢复等待、不再查询 idle 服务或重复发起 consent。Bundle 不保存授权 Intent/token。
 
 TV/mobile 首次主界面调用共享 `StartupSetupActivity.showIfNeeded`，后续可从“启动设置”重入。页面展示实时授权状态；仅缺电池豁免/后台启动许可时提供系统设置入口，管理员 ADB 命令只复制、不执行，非 API 29 不提供不适用的授权命令。完成时再次校验全部访问状态，通过 `ConfigRepository` 仅保存 boot 字段，再持久化 `completed_v1`；选择手动使用保存 false，Back 不保存草稿也不标记完成。配置仓库值按字符串落盘；boot 选择独立使用现有 Preferences 的字符串/缺省值读取，不能用 `SharedPreferences.getBoolean`。只有有效 false 才静默关闭；其他字段或 boot 值损坏不伪装成用户 opt-out，仍保留提醒，配置全量校验则继续阻断自动采集，不自动修正损坏字段。系统 AppOps/电池状态不缓存，清数据/重装/权限重置不在“永久保存”的承诺范围内。
