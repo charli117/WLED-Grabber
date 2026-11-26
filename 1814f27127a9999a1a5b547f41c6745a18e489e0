@@ -1,0 +1,52 @@
+.gitignore
+  e03e8eb9793756d3 8,24-25,28-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.5",
+  "base_commit_sha": "1814f27127a9999a1a5b547f41c6745a18e489e0",
+  "prompts": {
+    "e03e8eb9793756d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8568220f-8592-4c2f-a6a8-f1df44f60182",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 7,
+      "total_deletions": 0,
+      "accepted_lines": 7,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/dfe1ad6e55d8c2087795f7c52bd37b28e0c64153522803684eea5619c5be3bad",
+      "token_usage": {
+        "input_tokens": 156,
+        "output_tokens": 29206,
+        "cache_read_tokens": 689839,
+        "cache_creation_tokens": 185787,
+        "total_cost": null
+      }
+    },
+    "eac66ab252ac4be8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5719a43e-7f13-43d3-9a3a-7a1c02b6d0b5",
+        "model": "qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 0,
+      "total_deletions": 0,
+      "accepted_lines": 1,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/a44e8d6a06c8d2b4f1e25589fa110e9cb048cf69c90dfe1b364c639061ff37cb",
+      "token_usage": {
+        "input_tokens": 574,
+        "output_tokens": 112627,
+        "cache_read_tokens": 4771023,
+        "cache_creation_tokens": 480055,
+        "total_cost": null
+      }
+    }
+  }
+}
