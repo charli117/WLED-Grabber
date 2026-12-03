@@ -1,0 +1,57 @@
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/Ps5AutoReconnectMonitor.java
+  e1919c1e6227c136 19-20,242-243,275-277,312
+docs/guides/configuration-and-troubleshooting.md
+  e1919c1e6227c136 160-161
+common/src/test/java/com/abrenoch/wledgrabber/common/network/ps5/Ps5ConsoleEndpointTest.java
+  e1919c1e6227c136 1-163
+common/src/main/java/com/abrenoch/wledgrabber/common/startup/Ps5StartupProbe.java
+  e1919c1e6227c136 7,26-27,31
+common/src/main/java/com/abrenoch/wledgrabber/common/WledScreenService.java
+  e1919c1e6227c136 53-54,169-171,365,367-368,699,705,713,715-717,732,742,746-760,762,776-786,797,799,818-857,868-869,1208-1209,1293-1294
+common/src/test/java/com/abrenoch/wledgrabber/common/config/Ps5ConfigAndPairingTest.java
+  e1919c1e6227c136 3,162-224
+common/src/main/java/com/abrenoch/wledgrabber/common/network/ps5/Ps5ConsoleEndpoint.java
+  e1919c1e6227c136 1-112
+common/src/main/java/com/abrenoch/wledgrabber/common/network/ps5/Ps5PairingRecord.java
+  e1919c1e6227c136 50-54
+common/src/main/java/com/abrenoch/wledgrabber/common/network/ps5/Ps5ConsoleResolver.java
+  e1919c1e6227c136 1-101
+common/src/sharedTest/java/com/abrenoch/wledgrabber/common/fixtures/Ps5ConsoleFixture.java
+  e1919c1e6227c136 1-60
+common/src/main/java/com/abrenoch/wledgrabber/common/network/ps5/Ps5PairingStore.java
+  e1919c1e6227c136 15-16,107-109,153-181
+docs/design/architecture.md
+  e1919c1e6227c136 163,418-419
+common/src/sharedTest/java/com/abrenoch/wledgrabber/common/fixtures/FakeConfigStorage.java
+  e1919c1e6227c136 1-55
+common/src/test/java/com/abrenoch/wledgrabber/common/network/ps5/Ps5ConsoleResolverTest.java
+  e1919c1e6227c136 1-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.9.1",
+  "base_commit_sha": "2993cec773e2ed00bf733b514a236b61be62bec0",
+  "prompts": {
+    "e1919c1e6227c136": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "840459f8-a8e0-4784-aa6e-ff1cbcfd6be5",
+        "model": "ccs-claude-qwen4-max--qwen4-max"
+      },
+      "human_author": "罗威 <luowei@cvte.com>",
+      "messages": [],
+      "total_additions": 1138,
+      "total_deletions": 359,
+      "accepted_lines": 798,
+      "overriden_lines": 0,
+      "messages_url": "https://gitai.gz.cvte.cn/cas/3cd6c787894dec60eed9705d6a93934f67f38a7bbab654ec103d06f1acf751c9",
+      "token_usage": {
+        "input_tokens": 10492,
+        "output_tokens": 575745,
+        "cache_read_tokens": 209681694,
+        "cache_creation_tokens": 3593051,
+        "total_cost": null
+      }
+    }
+  }
+}
