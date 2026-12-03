@@ -1,5 +1,6 @@
 package com.abrenoch.wledgrabber.common.config;
 
+import com.abrenoch.wledgrabber.common.fixtures.Ps5ConsoleFixture;
 import com.abrenoch.wledgrabber.common.led.ConfigFields;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
 import com.abrenoch.wledgrabber.common.network.LanEndpointValidator;
@@ -157,5 +158,68 @@ public class Ps5ConfigAndPairingTest {
         assertNull(store.loadForHost("10.245.0.200"));
         assertTrue(store.clear());
         assertNull(store.load());
+    }
+
+    @Test
+    public void rebindHostMovesPairedConsoleToNewAddressKeepingCredentials() {
+        Ps5PairingStore store = Ps5PairingStore.inMemory();
+        assertTrue(store.save(Ps5ConsoleFixture.pairedAt("10.245.0.137")));
+
+        assertTrue(store.rebindHost(store.load(), "10.245.0.140"));
+
+        Ps5PairingRecord rebound = store.loadForHost("10.245.0.140");
+        assertNotNull(rebound);
+        assertEquals("10.245.0.140", rebound.host());
+        assertEquals(Ps5ConsoleFixture.HOST_ID, rebound.hostId());
+        assertEquals(Ps5ConsoleFixture.HOST_NAME, rebound.hostName());
+        assertEquals(Ps5ConsoleFixture.SERVER_MAC, rebound.serverMacHex());
+        assertArrayEquals(Ps5ConsoleFixture.registKey(), rebound.registKey());
+        assertArrayEquals(Ps5ConsoleFixture.morning(), rebound.morning());
+        assertNull("the dead address must no longer resolve", store.loadForHost("10.245.0.137"));
+    }
+
+    @Test
+    public void rebindHostFailsClosedWithoutPairingOrWithBlankAddress() {
+        Ps5PairingStore empty = Ps5PairingStore.inMemory();
+        assertFalse(empty.rebindHost(null, "10.245.0.140"));
+        assertNull(empty.load());
+
+        Ps5PairingStore store = Ps5PairingStore.inMemory();
+        assertTrue(store.save(Ps5ConsoleFixture.pairedAt("10.245.0.137")));
+
+        assertFalse(store.rebindHost(store.load(), "   "));
+        assertFalse(store.rebindHost(store.load(), null));
+        assertEquals("10.245.0.137", store.load().host());
+    }
+
+    @Test
+    public void rebindHostRefusesWhenTheStoredPairingChangedAfterItWasRead() {
+        Ps5PairingStore store = Ps5PairingStore.inMemory();
+        Ps5PairingRecord consoleA = Ps5ConsoleFixture.pairedAt("10.245.0.137");
+        assertTrue(store.save(consoleA));
+
+        // A re-pair to a different console lands between our read and our write.
+        assertTrue(store.save(Ps5ConsoleFixture.paired(
+                Ps5ConsoleFixture.STRANGER_HOST_ID, "10.245.0.150")));
+
+        assertFalse("console A's address must never be written onto console B's credentials",
+                store.rebindHost(consoleA, "10.245.0.140"));
+        assertEquals("10.245.0.150", store.load().host());
+        assertEquals(Ps5ConsoleFixture.STRANGER_HOST_ID, store.load().hostId());
+    }
+
+    @Test
+    public void withHostKeepsIdentityAndCredentialsAndLeavesTheOriginalUntouched() {
+        Ps5PairingRecord original = Ps5ConsoleFixture.pairedAt("10.245.0.137");
+
+        Ps5PairingRecord moved = original.withHost("10.245.0.140");
+
+        assertEquals("10.245.0.140", moved.host());
+        assertEquals(original.hostId(), moved.hostId());
+        assertEquals(original.hostName(), moved.hostName());
+        assertEquals(original.serverMacHex(), moved.serverMacHex());
+        assertArrayEquals(original.registKey(), moved.registKey());
+        assertArrayEquals(original.morning(), moved.morning());
+        assertEquals("10.245.0.137", original.host());
     }
 }

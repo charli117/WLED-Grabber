@@ -16,7 +16,8 @@ import com.abrenoch.wledgrabber.common.capture.OutputOwner;
 import com.abrenoch.wledgrabber.common.capture.OutputSessionCoordinator;
 import com.abrenoch.wledgrabber.common.capture.ScreenOffReceiver;
 import com.abrenoch.wledgrabber.common.led.ConfigSnapshot;
-import com.abrenoch.wledgrabber.common.network.ps5.Ps5DiscoveryClient;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5ConsoleEndpoint;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5ConsoleResolver;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingRecord;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingStore;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5Status;
@@ -238,7 +239,8 @@ public final class Ps5AutoReconnectMonitor {
 
         boolean ps5Enabled = configReady && snapshot.capture().ps5Enabled();
         Ps5PairingRecord pairing = ps5Enabled
-                ? Ps5PairingStore.fromContext(appContext).loadForHost(snapshot.capture().ps5Host())
+                ? Ps5ConsoleEndpoint.loadPaired(Ps5PairingStore.fromContext(appContext),
+                        snapshot.capture().ps5Host())
                 : null;
         StartConfirmation confirmation = new StartConfirmationStore(appContext).load();
         boolean outputOwnedByOther = OutputSessionCoordinator.get().owner() != OutputOwner.NONE;
@@ -270,7 +272,9 @@ public final class Ps5AutoReconnectMonitor {
             return;
         }
 
-        Ps5Status status = new Ps5DiscoveryClient().probe(pairing.host()).status();
+        Ps5ConsoleResolver.Resolution endpoint = Ps5ConsoleEndpoint.resolveEndpoint(
+                pairing, snapshot.capture().ps5Host());
+        Ps5Status status = endpoint.status();
         Ps5ReconnectPolicy.ProbeDecision decision =
                 policy.onPs5ProbeResult(status, System.currentTimeMillis());
         if (decision == Ps5ReconnectPolicy.ProbeDecision.FALLBACK_TO_LOCAL_TV) {
@@ -305,7 +309,7 @@ public final class Ps5AutoReconnectMonitor {
                 return;
             } else {
                 policy.recordActivationDispatched(System.currentTimeMillis());
-                Log.i(TAG, "PS5 READY at " + pairing.host()
+                Log.i(TAG, "PS5 READY at " + endpoint.host()
                         + " — auto-activating WledScreenService in PS5 mode");
                 BootActivity.startPs5Recorder(appContext, ready.observed());
                 startedService = true;

@@ -4,7 +4,7 @@ import android.content.Context;
 
 import com.abrenoch.wledgrabber.common.capture.CaptureSourceCoordinator;
 import com.abrenoch.wledgrabber.common.led.CaptureConfig;
-import com.abrenoch.wledgrabber.common.network.ps5.Ps5DiscoveryClient;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5ConsoleEndpoint;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingRecord;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingStore;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5Status;
@@ -23,12 +23,12 @@ public final class Ps5StartupProbe {
         if (context == null || capture == null || !capture.ps5Enabled()) {
             return CaptureSourceCoordinator.Source.LOCAL_PROJECTION;
         }
-        Ps5PairingRecord record = Ps5PairingStore.fromContext(context)
-                .loadForHost(capture.ps5Host());
+        Ps5PairingRecord record = Ps5ConsoleEndpoint.loadPaired(
+                Ps5PairingStore.fromContext(context), capture.ps5Host());
         if (record == null) {
             return CaptureSourceCoordinator.Source.LOCAL_PROJECTION;
         }
-        Ps5Status status = new Ps5DiscoveryClient().probe(record.host()).status();
+        Ps5Status status = Ps5ConsoleEndpoint.resolveEndpoint(record, capture.ps5Host()).status();
         return CaptureSourceCoordinator.chooseStartupSource(true, true, status, true);
     }
 }

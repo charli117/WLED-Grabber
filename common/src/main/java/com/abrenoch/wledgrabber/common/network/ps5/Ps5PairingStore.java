@@ -12,6 +12,8 @@ import java.util.Map;
  */
 public final class Ps5PairingStore {
     private static final String PREFS_NAME = "ps5_pairing";
+    /** Shared across instances, mirroring {@code ConfigRepository.WRITE_LOCK}. */
+    private static final Object WRITE_LOCK = new Object();
     private static final String KEY_HOST_ID = "host_id";
     private static final String KEY_HOST_NAME = "host_name";
     private static final String KEY_HOST = "host";
@@ -102,7 +104,9 @@ public final class Ps5PairingStore {
         values.put(KEY_SERVER_MAC, record.serverMacHex());
         values.put(KEY_REGIST_KEY_HEX, record.registKeyFullHex());
         values.put(KEY_MORNING_HEX, record.morningFullHex());
-        return backing.writeAll(values);
+        synchronized (WRITE_LOCK) {
+            return backing.writeAll(values);
+        }
     }
 
     public Ps5PairingRecord load() {
@@ -146,6 +150,34 @@ public final class Ps5PairingStore {
     }
 
     public boolean clear() {
-        return backing.clear();
+        synchronized (WRITE_LOCK) {
+            return backing.clear();
+        }
+    }
+
+    /**
+     * Moves the stored pairing to the console's current LAN address without touching
+     * credentials, so a DHCP lease change no longer forces a fresh PIN pairing.
+     *
+     * <p>Compare-and-set: {@code expected} is the record the caller verified identity
+     * against. The stored record is re-read under {@link #WRITE_LOCK} and the write is
+     * abandoned if a concurrent re-pair replaced it, so one console's address can never
+     * be written onto another console's credentials. Fails closed when nothing is
+     * paired or the address is blank — an empty host would make
+     * {@link #loadForHost(String)} match every host.</p>
+     */
+    public boolean rebindHost(Ps5PairingRecord expected, String host) {
+        if (expected == null || host == null || host.trim().isEmpty()) {
+            return false;
+        }
+        synchronized (WRITE_LOCK) {
+            Ps5PairingRecord record = load();
+            if (record == null
+                    || !record.hostId().equals(expected.hostId())
+                    || !record.host().equals(expected.host())) {
+                return false;
+            }
+            return save(record.withHost(host.trim()));
+        }
     }
 }

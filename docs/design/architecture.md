@@ -160,7 +160,7 @@ TV 场景是独立偏好，不是主配置热写。`SceneSelectionStore` 只在�
 | `pref_key_use_avg_color` | bool | false；整域平均仍执行 Gap/尾黑 |
 | `pref_key_boot` | bool | true（仅新安装，已保存偏好不改写）；受控自启动 |
 | `pref_key_ps5_enabled` | bool | false；开启且已配对时，局域网 PS5 在线就绪即优先自动激活为采集源 |
-| `pref_key_ps5_host` | string，LAN host 或 IP | 空；开启 `pref_key_ps5_enabled` 时必填且受 `LanEndpointValidator` 私网边界约束；配对凭据独立存于 `Ps5PairingStore` |
+| `pref_key_ps5_host` | string，LAN host 或 IP | 空；开启 `pref_key_ps5_enabled` 时必填且受 `LanEndpointValidator` 私网边界约束；配对凭据独立存于 `Ps5PairingStore`；主机地址按配对记录的稳定 `host-id` 重解析，迁移时与 `Ps5PairingStore` 同步写回 |
 
 `schemaVersion/revision`、`DeviceEndpoint`（host、已验证地址、网络身份、分离端口）、`WledDevice`（MAC/版本/观察 count/能力/observedAt）与用户确认结果由配置层统一定义持久化/内存边界。能力观察不是偏好默认值；`ProbeResult(device, capabilities, observedAt, error)` 一次解析复用。`unconfirmed/0` 只用于草稿，不得流入 ValidatedConfig。高层策略和证据不能压成一个“connected”布尔值。
 
@@ -414,6 +414,8 @@ Android 10 AOSP 分支允许系统在已有投射权限时返回**新的**授权
 用户手动停止（运行中收到 `ACTION_STOP`/`ACTION_EXIT`）把当前 `boot_count` 写入 `manual_stop_boot`，本次开机内所有自动启动（含唤醒与打开应用）保持关闭，直到下一次真实开机；成功开始采集会清除该标记，息屏停止与授权撤销不写入。自动启动仍要求配置可启动且服务空闲，不热更新运行中的配置。设置页完成时保存 boot 字段与 `completed_v1`；仅当自动开启且门禁通过时立即请求一次采集，手动使用不请求。
 
 电视端覆盖安装/更新（`ACTION_MY_PACKAGE_REPLACED`）由独立的 `WledPackageReplacedReceiver` 触发（不改写 `WledBootReceiver` 的纯开机契约），仅在默认显示唤醒且未被用户手动停止时经 `Ps5AutoReconnectMonitor` 恢复采集：已启用并配对的局域网 PS5 若处于 `READY` 且 WLED 实时 `DeviceReadiness` + `StartConfirmation` 校验通过，直接以 `dataSync` 前台服务启动 PS5 采集而不弹 Activity；`Ps5StreamSession` 默认使用被动纯视频模式（不声明虚拟手柄/麦克风、不轮询发送 `FEEDBACK_STATE`），并对覆盖安装/进程中断后 PS5 短暂返回的 `HTTP 403 (80108b10)`（旧会话超时前占用）做有界可取消重试。若 PS5 以 `Server shutting down` 断开会话，策略先等待主机离开 `READY` 再允许重连，避免单账号模式下反复抢占玩家实体手柄；当主机真正进入 `STANDBY`/`UNREACHABLE`（关机或待机）时，在电视仍亮屏且未手动停止的前提下经 `AutomaticStart` 自动切回本地电视画面 `MediaProjection` 采样，并在 PS5 下次唤醒回到 `READY` 时重新优先切回 PS5，息屏或关机立即暂停。
+
+局域网 PS5 的**主机地址按身份而非 IP 字面量解析**：`Ps5ConsoleResolver` 先直探配置地址，失败才广播 `discoverLan()`，并且只采纳 `host-id` 与配对记录一致的主机（记录无 `host-id` 时退化为只信任记录地址本身），因此 DHCP 换址不再让采集永久停在死地址上。**解析与持久化分离**：`Ps5ConsoleEndpoint.resolveEndpoint` 只解析、绝不写存储；`WledScreenService` 用解析出的地址拨号（`Ps5PairingRecord.withHost`，内存副本），只有 `Ps5StreamSession.start()` 完成 Takion 握手后才调用 `commitRelocation` 落盘，提交失败才把该地址放入重试队列由健康循环重试（队列**只接受已认证地址**，探测结果绝不入队；连接每次重新解析，不复用上一轮地址），避免整个流生命周期内两处存储分歧。**这道边界只限制存储污染，不阻止凭据外泄**：`sess/init` 的第一个 HTTP 请求就明文携带 `RP-Registkey`，拨号到冒充地址即已泄露，握手本身就是密钥交换、无法前置认证对端。实际可利用性受限：DDP 搜索广播 `SRCH * HTTP/1.1` **不含 host-id**，host-id 只出现在主机发回本机的单播应答中，旁路攻击者学不到它，而 `identifies` 要求 48 位精确匹配，伪造不出可采纳的应答；残余威胁是**已在路径上**的攻击者（ARP 欺骗/镜像口），而这类攻击者在只拨号用户配置地址的旧设计下同样能截获凭据。用邻居 MAC 绑定地址的加固不可行：API 29 上应用 uid 读 `/proc/net/arp` 为 Permission denied。写回时先以 CAS 方式重绑定 `Ps5PairingStore`（`rebindHost(expected, host)` 在覆盖 `save`/`clear`/`rebindHost` 的静态写锁内复核 `host-id` 与旧地址，握手期间若发生重新配对则放弃），再写 `pref_key_ps5_host`；任一写入失败即回滚并保持原地址，若并发写入者已提交同一地址则直接认可、不做冗余写入。三处门禁经 `Ps5ConsoleEndpoint.loadPaired` 取记录：严格 host 匹配未命中时回退到已存记录，交由解析器按身份确认，因此两处存储分歧不会退化为永久静默禁用。`loadForHost` 的严格 host 匹配语义保持不变。
 
 `BootActivity` 不把“服务实例存在”当作成功：先注册进程内状态监听，再发送 `GET_STATUS`，仅收到 `running=true` 才撤销提醒。idle/失败在自动入口保留提醒；面向用户的 TV/mobile/Tile/通知提醒统一进入 `StartCaptureActivity`（逐项确认 + 即时探测 + READY），`BootActivity` 仅承担受控自动入口。提醒的 PendingIntent 也指向 `StartCaptureActivity`，不重放旧授权。Activity 重建只恢复等待阶段与 `elapsedRealtime` 的原 10 秒截止时间，不能重置预算；等待系统 consent 时先恢复等待、不再查询 idle 服务或重复发起 consent。Bundle 不保存授权 Intent/token。
 

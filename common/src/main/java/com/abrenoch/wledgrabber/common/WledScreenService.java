@@ -50,7 +50,8 @@ import com.abrenoch.wledgrabber.common.led.PlaneView;
 import com.abrenoch.wledgrabber.common.led.Protocol;
 import com.abrenoch.wledgrabber.common.led.RgbwMode;
 import com.abrenoch.wledgrabber.common.led.WhiteMode;
-import com.abrenoch.wledgrabber.common.network.ps5.Ps5DiscoveryClient;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5ConsoleEndpoint;
+import com.abrenoch.wledgrabber.common.network.ps5.Ps5ConsoleResolver;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingRecord;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5PairingStore;
 import com.abrenoch.wledgrabber.common.network.ps5.Ps5Status;
@@ -165,6 +166,9 @@ public class WledScreenService extends Service {
     private String startError;
     private CaptureSourceCoordinator sourceCoordinator;
     private Ps5PairingRecord ps5Pairing;
+    private String ps5ConfiguredHost = "";
+    /** Authenticated address whose commit failed; retried by the health loop. Never a raw discovery result. */
+    private String ps5PendingHost = "";
     private Ps5MediaCodecFrameSource ps5FrameSource;
     private Ps5MediaCodecFrameSource connectingPs5Source;
     private volatile boolean ps5EndedByServerShutdown;
@@ -358,8 +362,10 @@ public class WledScreenService extends Service {
             CaptureConfig capture = snapshot.capture();
             boolean projectionGranted = intent.getIntExtra(EXTRA_RESULT_CODE, 0) == Activity.RESULT_OK;
             boolean ps5DirectRequested = intent.getBooleanExtra(EXTRA_CAPTURE_SOURCE_PS5, false);
+            ps5ConfiguredHost = capture.ps5Host();
             ps5Pairing = capture.ps5Enabled()
-                    ? Ps5PairingStore.fromContext(this).loadForHost(capture.ps5Host())
+                    ? Ps5ConsoleEndpoint.loadPaired(
+                            Ps5PairingStore.fromContext(this), capture.ps5Host())
                     : null;
             boolean ps5Eligible = capture.ps5Enabled() && ps5Pairing != null;
             if (!projectionGranted && (!ps5DirectRequested || !ps5Eligible)) {
@@ -690,11 +696,13 @@ public class WledScreenService extends Service {
             mainHandler.post(() -> stopCapture("device identity changed"));
             return;
         }
+        retryPendingPs5Relocation();
         probeAndAutoActivatePs5();
     }
 
     private void probeAndAutoActivatePs5() {
         Ps5PairingRecord record;
+        String configuredHost;
         long now = System.currentTimeMillis();
         synchronized (lock) {
             if (!running || stopping || sourceCoordinator == null || ps5Pairing == null
@@ -702,8 +710,11 @@ public class WledScreenService extends Service {
                 return;
             }
             record = ps5Pairing;
+            configuredHost = ps5ConfiguredHost;
         }
-        Ps5Status status = new Ps5DiscoveryClient().probe(record.host()).status();
+        Ps5ConsoleResolver.Resolution endpoint =
+                Ps5ConsoleEndpoint.resolveEndpoint(record, configuredHost);
+        Ps5Status status = endpoint.status();
         CaptureSourceCoordinator.Action action;
         synchronized (lock) {
             if (!running || stopping || sourceCoordinator == null) {
@@ -718,21 +729,37 @@ public class WledScreenService extends Service {
 
     private void connectPs5SourceOnWorker() {
         final Ps5PairingRecord record;
+        final String configuredHost;
         final int maxDim;
         final int fps;
         final long targetEpoch;
-        final Ps5MediaCodecFrameSource candidate;
         synchronized (lock) {
             if (!running || stopping || ps5Pairing == null
                     || ps5FrameSource != null || connectingPs5Source != null) {
                 return;
             }
             record = ps5Pairing;
+            configuredHost = ps5ConfiguredHost;
             maxDim = captureMaxDimension;
             fps = frameRate;
             targetEpoch = epoch;
+        }
+        // Always resolve fresh: a discovery result is never trusted across attempts.
+        Ps5ConsoleResolver.Resolution endpoint =
+                Ps5ConsoleEndpoint.resolveEndpoint(record, configuredHost);
+        final String dialHost = endpoint.status() == Ps5Status.READY && endpoint.relocated()
+                ? endpoint.host() : "";
+        final Ps5PairingRecord dial = dialHost.isEmpty() ? record : record.withHost(dialHost);
+        final Ps5MediaCodecFrameSource candidate;
+        synchronized (lock) {
+            if (!running || stopping || epoch != targetEpoch || ps5Pairing != record
+                    || ps5FrameSource != null || connectingPs5Source != null) {
+                // Never carry a resolved address across a pairing or epoch change.
+                ps5PendingHost = "";
+                return;
+            }
             candidate = new Ps5MediaCodecFrameSource(
-                    record, maxDim, fps, new Ps5MediaCodecFrameSource.Callback() {
+                    dial, maxDim, fps, new Ps5MediaCodecFrameSource.Callback() {
                 @Override
                 public void onFrame(PlaneView planeView, long timestampNanos) {
                     onPs5FrameAvailable(planeView, timestampNanos, targetEpoch);
@@ -746,6 +773,17 @@ public class WledScreenService extends Service {
             connectingPs5Source = candidate;
         }
         boolean ok = candidate.start();
+        if (ok && !dialHost.isEmpty()
+                && !commitAndAdoptRelocation(record, dialHost, targetEpoch)) {
+            // Authenticated by the handshake but not yet persisted: queue it for the
+            // health loop. Only an authenticated address may ever enter this queue —
+            // a raw discovery result must never reach storage without a handshake.
+            synchronized (lock) {
+                if (running && !stopping && epoch == targetEpoch && ps5Pairing == record) {
+                    ps5PendingHost = dialHost;
+                }
+            }
+        }
         boolean shouldStopService = false;
         synchronized (lock) {
             if (connectingPs5Source == candidate) {
@@ -756,8 +794,9 @@ public class WledScreenService extends Service {
             } else if (ok) {
                 ps5FrameSource = candidate;
                 sourceCoordinator.onPs5ActivationResult(true, System.currentTimeMillis());
-                Log.i(TAG, "PS5 Remote Play source active: " + record.host());
+                Log.i(TAG, "PS5 Remote Play source active: " + dial.host());
             } else {
+                ps5PendingHost = "";
                 CaptureSourceCoordinator.Action fallback =
                         sourceCoordinator.onPs5ActivationResult(false, System.currentTimeMillis());
                 shouldStopService = fallback == CaptureSourceCoordinator.Action.STOP_SESSION;
@@ -776,6 +815,46 @@ public class WledScreenService extends Service {
         notifyActivity();
     }
 
+    /**
+     * Persists an already authenticated address and adopts it in memory. Shared by the
+     * connect path and the health-loop retry, so a failed commit is retried instead of
+     * leaving the two stores split for the whole stream lifetime.
+     */
+    private boolean commitAndAdoptRelocation(Ps5PairingRecord record, String host, long targetEpoch) {
+        if (!Ps5ConsoleEndpoint.commitRelocation(this, record, host)) {
+            return false;
+        }
+        Ps5PairingRecord moved = Ps5PairingStore.fromContext(this).loadForHost(host);
+        synchronized (lock) {
+            if (!running || stopping || epoch != targetEpoch || ps5Pairing != record) {
+                return false;
+            }
+            if (moved != null && moved.hostId().equals(record.hostId())) {
+                ps5Pairing = moved;
+                ps5ConfiguredHost = host;
+            }
+            ps5PendingHost = "";
+        }
+        return true;
+    }
+
+    /** Retries a relocation whose commit failed while the authenticated stream is live. */
+    private void retryPendingPs5Relocation() {
+        Ps5PairingRecord record;
+        String host;
+        long targetEpoch;
+        synchronized (lock) {
+            if (!running || stopping || ps5FrameSource == null
+                    || ps5Pairing == null || ps5PendingHost.isEmpty()) {
+                return;
+            }
+            record = ps5Pairing;
+            host = ps5PendingHost;
+            targetEpoch = epoch;
+        }
+        commitAndAdoptRelocation(record, host, targetEpoch);
+    }
+
     private void onPs5StreamEnded(String reason, long targetEpoch) {
         Ps5MediaCodecFrameSource toClose;
         CaptureSourceCoordinator.Action action;
@@ -786,6 +865,8 @@ public class WledScreenService extends Service {
             }
             toClose = ps5FrameSource;
             ps5FrameSource = null;
+            // The retry queue is only valid while the authenticated stream is live.
+            ps5PendingHost = "";
             boolean serverShutdown = Ps5StreamSession.isServerShutdownReason(reason);
             ps5EndedByServerShutdown = serverShutdown;
             action = sourceCoordinator.onPs5StreamEnded(System.currentTimeMillis(), serverShutdown);
@@ -1124,6 +1205,8 @@ public class WledScreenService extends Service {
         stopHealthLoop();
         sourceCoordinator = null;
         ps5Pairing = null;
+        ps5ConfiguredHost = "";
+        ps5PendingHost = "";
         ps5FrameInFlight.set(false);
         if (streamer != null) {
             LedStreamer.StopResult stop = streamer.stop(reason);
@@ -1207,6 +1290,8 @@ public class WledScreenService extends Service {
         stopHealthLoop();
         sourceCoordinator = null;
         ps5Pairing = null;
+        ps5ConfiguredHost = "";
+        ps5PendingHost = "";
         ps5FrameInFlight.set(false);
         if (session != null) {
             // Nothing was streamed; invalidate without sending off to the device.

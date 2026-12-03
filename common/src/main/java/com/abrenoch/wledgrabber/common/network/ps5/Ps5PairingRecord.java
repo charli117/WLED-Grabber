@@ -47,6 +47,11 @@ public final class Ps5PairingRecord {
         return serverMacHex;
     }
 
+    /** Same console and credentials at a different LAN address. */
+    public Ps5PairingRecord withHost(String newHost) {
+        return new Ps5PairingRecord(hostId, hostName, newHost, serverMacHex, registKey, morning);
+    }
+
     public byte[] registKey() {
         return Arrays.copyOf(registKey, KEY_SIZE);
     }
